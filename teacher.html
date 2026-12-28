@@ -1,0 +1,2072 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>便當菜單管理後台（老師端）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+  <script src="config.js"></script>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --surface: #ffffff;
+      --border: #ddd8cc;
+      --text: #1f2922;
+      --muted: #5c665f;
+      --junior: #2f5f44;
+      --junior-soft: #e6f0e8;
+      --senior: #8c4d21;
+      --senior-soft: #f9ecdf;
+      --accent: #2f5f44;
+      --accent-soft: #e6f0e8;
+      --danger: #b91c1c;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+    }
+
+    body[data-dept="senior"] {
+      --accent: #8c4d21;
+      --accent-soft: #f9ecdf;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Noto Sans TC", "Zen Maru Gothic", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    /* 登入遮罩 */
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .login-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 22px;
+      padding: 36px 30px;
+      max-width: 440px;
+      width: 100%;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.06);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .login-card h1 { font-size: 24px; font-weight: 900; color: var(--junior); }
+    .login-card p { font-size: 14px; color: var(--muted); }
+    .login-err { color: var(--danger); font-size: 14px; font-weight: 700; background: #fee2e2; padding: 8px 12px; border-radius: 10px; display: none; }
+
+    /* 離線提示列 */
+    .demo-banner {
+      background: #fef3c7;
+      border-bottom: 1.5px solid #f59e0b;
+      color: #78350f;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 16px;
+      text-align: center;
+      display: none;
+    }
+
+    /* 頂部主導覽 */
+    .header {
+      background: #ffffff;
+      border-bottom: 2px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-title { font-size: 19px; font-weight: 900; color: var(--text); }
+    .brand-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tab-btn {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border: 1.5px solid transparent;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab-btn:hover { background: #f1efe9; color: var(--text); }
+    .tab-btn.active { background: var(--accent); color: #fff; }
+
+    /* 主內容 */
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px 18px 56px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.025);
+    }
+
+    /* 控制工具列 */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: #f1efe9;
+      padding: 3px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+    .seg button {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      border: none;
+      background: transparent;
+      padding: 6px 15px;
+      border-radius: 999px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .seg button.active.junior { background: var(--junior); color: #fff; }
+    .seg button.active.senior { background: var(--senior); color: #fff; }
+
+    .btn {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .btn:hover:not(:disabled) { background: #f3f1eb; border-color: #c6bfb0; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover:not(:disabled) { filter: brightness(0.92); background: var(--accent); }
+    .btn-publish { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+    .btn-publish:hover:not(:disabled) { background: #1e40af; border-color: #1e40af; }
+    .btn-danger { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
+    .btn-danger:hover:not(:disabled) { background: #fee2e2; }
+    .btn-sm { padding: 5px 10px; font-size: 13px; border-radius: 8px; }
+
+    select, input[type="text"], input[type="number"], input[type="password"], input[type="date"], textarea {
+      font-family: inherit;
+      font-size: 15px;
+      color: var(--text);
+      border: 1.5px solid #d4cfc2;
+      border-radius: 10px;
+      padding: 8px 11px;
+      background: #fff;
+      outline: none;
+      width: 100%;
+    }
+    select:focus, input:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    /* KPI 列（僅後台可見） */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi-card {
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 16px;
+    }
+    .kpi-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+    .kpi-val { font-size: 24px; font-weight: 900; color: var(--accent); margin-top: 2px; }
+
+    .status-pill {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .status-ok { background: #dcfce7; color: #166534; }
+    .status-dirty { background: #fef3c7; color: #92400e; }
+    .status-draft { background: #e5e7eb; color: #374151; }
+
+    /* 8 餐編輯卡片 */
+    .meal-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .edit-card {
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .edit-card.is-none {
+      background: #f5f5f5;
+      border-style: dashed;
+      border-color: #c7c7c7;
+    }
+    .edit-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1.5px dashed #e2ded3;
+    }
+    .edit-date { font-size: 17px; font-weight: 900; color: var(--accent); }
+    .meal-sel { width: auto; font-weight: 700; font-size: 14px; padding: 5px 10px; }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 110px 120px;
+      gap: 8px;
+      align-items: end;
+    }
+    .field label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .qty-tag {
+      font-size: 11px;
+      color: #6b7280;
+      background: #f3f4f6;
+      padding: 1px 6px;
+      border-radius: 6px;
+    }
+    .vendor-combo {
+      display: grid;
+      grid-template-columns: 1fr 125px;
+      gap: 6px;
+    }
+    .inline-link-btn {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    /* 匯入區塊 */
+    .import-box {
+      min-height: 200px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.45;
+      white-space: pre;
+      overflow-x: auto;
+    }
+    .warn-box {
+      background: var(--warn-bg);
+      border: 1.5px solid #f59e0b;
+      color: #78350f;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      margin-top: 8px;
+    }
+    .preview-week {
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-top: 12px;
+      background: #faf9f6;
+    }
+    .preview-week-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-weight: 900;
+      margin-bottom: 8px;
+    }
+    .mini-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .mini-table th, .mini-table td {
+      border: 1px solid #e2ddd2;
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .mini-table th { background: #efece4; font-weight: 900; }
+
+    /* 廠商庫表格 */
+    .vendor-table-wrap { overflow-x: auto; }
+    .vendor-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    .vendor-table th, .vendor-table td {
+      border-bottom: 1px solid #e6e2d8;
+      padding: 10px 10px;
+      text-align: left;
+      vertical-align: middle;
+    }
+    .vendor-table th { background: #f6f4ef; font-weight: 900; }
+
+    /* 設定頁網址卡 */
+    .url-item {
+      background: #f8f7f3;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .url-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      color: #1f2937;
+      word-break: break-all;
+    }
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 18, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 80;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 20px;
+      max-width: 1100px;
+      width: 100%;
+      max-height: 92vh;
+      overflow: auto;
+      padding: 20px 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1.5px solid var(--border);
+    }
+    .modal-head h3 { font-size: 19px; font-weight: 900; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1f2937;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 10px 20px;
+      border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+      z-index: 120;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+
+    /* 預覽海報樣式（於 Modal 內） */
+    .prev-poster-wrap {
+      background: #fff;
+      border-radius: 18px;
+      padding: 14px;
+      overflow-x: auto;
+    }
+    .prev-poster-plaid {
+      border-radius: 24px;
+      padding: 20px;
+      border: 3px solid var(--prev-border, #8eb294);
+      background-color: var(--prev-plaid-a, #e8f1e8);
+      background-image:
+        linear-gradient(to right, var(--prev-plaid-b, rgba(128,169,134,0.28)) 22px, transparent 22px),
+        linear-gradient(to bottom, var(--prev-plaid-b, rgba(128,169,134,0.28)) 22px, transparent 22px);
+      background-size: 44px 44px;
+    }
+    .prev-poster-plaid.mobile {
+      max-width: 390px;
+      margin: 0 auto;
+      padding: 12px;
+    }
+    .prev-poster-inner {
+      background: #fffdf9;
+      border-radius: 18px;
+      border: 2px solid var(--prev-border, #8eb294);
+      padding: 18px;
+    }
+    .prev-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .prev-poster-plaid.mobile .prev-grid {
+      grid-template-columns: 1fr;
+    }
+    .prev-card {
+      background: #fff;
+      border: 1.5px solid #e0ddd4;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .prev-card.empty { background: #f3f4f6; border-style: dashed; text-align: center; }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .meal-grid { grid-template-columns: 1fr; }
+      .settings-grid { grid-template-columns: 1fr; }
+      .field-row { grid-template-columns: 1fr 90px 100px; }
+      .vendor-combo { grid-template-columns: 1fr; }
+      .prev-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body data-dept="junior">
+
+  <!-- 登入驗證畫面 -->
+  <div class="login-wrap" id="loginScreen">
+    <div class="login-card">
+      <h1>便當菜單管理後台</h1>
+      <p>請輸入老師端專屬代碼以進入編輯頁面<br>（建議把含 <code>?k=代碼</code> 的網址直接加入書籤）</p>
+      <div class="login-err" id="loginErr"></div>
+      <input type="password" id="loginKeyInput" placeholder="請輸入管理代碼" autocomplete="off">
+      <button type="button" class="btn btn-primary" style="justify-content:center;padding:11px;" id="btnLogin">進入後台</button>
+    </div>
+  </div>
+
+  <!-- 主後台應用 -->
+  <div id="appScreen" class="hidden">
+    <div class="demo-banner" id="demoBanner">
+      目前為「離線示範模式」（<code>config.js</code> 的 <code>GAS_URL</code> 尚未填入）。你可自由測試編輯、Excel 匯入與下載圖片；資料暫存於本機瀏覽器。
+    </div>
+
+    <header class="header">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-title">便當菜單老師後台</div>
+          <span class="brand-badge" id="serverSyncBadge">載入中</span>
+        </div>
+        <nav class="tabs" aria-label="後台分頁">
+          <button type="button" class="tab-btn active" data-tab="edit">菜單編輯</button>
+          <button type="button" class="tab-btn" data-tab="import">Excel 匯入</button>
+          <button type="button" class="tab-btn" data-tab="vendors">廠商庫 (<span id="vendorCount">0</span>)</button>
+          <button type="button" class="tab-btn" data-tab="settings">設定與網址</button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+
+      <!-- 分頁 1：菜單編輯 -->
+      <section id="tab-edit">
+        <div class="panel">
+          <div class="toolbar">
+            <div class="toolbar-group">
+              <div class="seg">
+                <button type="button" id="segJunior" class="active junior">國中部</button>
+                <button type="button" id="segSenior">高中部</button>
+              </div>
+              <button type="button" class="btn btn-sm" id="btnPrevWeek">← 上週</button>
+              <select id="weekSelect" style="width:auto;min-width:195px;font-weight:700;padding:6px 10px;"></select>
+              <button type="button" class="btn btn-sm" id="btnNextWeek">下週 →</button>
+              <button type="button" class="btn btn-sm" id="btnAddWeek">＋ 新增週次</button>
+            </div>
+            <div class="toolbar-group">
+              <span class="status-pill status-ok" id="pubStatusPill">已發布</span>
+              <button type="button" class="btn btn-sm" id="btnOpenHistory">發布紀錄</button>
+              <button type="button" class="btn btn-sm" id="btnOpenStudent">開啟學生端 ↗</button>
+            </div>
+          </div>
+
+          <div class="toolbar" style="margin-top:12px;padding-top:12px;border-top:1px solid #ebe7de;">
+            <div class="toolbar-group">
+              <button type="button" class="btn btn-sm" id="btnCopyPrevWeek">帶入上一週菜單</button>
+              <button type="button" class="btn btn-sm" id="btnUndo" disabled>復原修改</button>
+              <button type="button" class="btn btn-sm" id="btnPreviewPoster">預覽學生海報</button>
+              <button type="button" class="btn btn-sm" id="btnDownloadPng">下載 PNG 海報</button>
+              <button type="button" class="btn btn-sm" id="btnCopyLine">複製 LINE 文字</button>
+            </div>
+            <div class="toolbar-group">
+              <button type="button" class="btn" id="btnSaveDraft">儲存草稿</button>
+              <button type="button" class="btn btn-publish" id="btnPublishWeek">發布這週菜單</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 僅後台可見 KPI -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">本週預估總份數（僅後台）</div>
+            <div class="kpi-val" id="kpiTotalQty">0 個</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">本週預估總金額（僅後台）</div>
+            <div class="kpi-val" id="kpiTotalAmt">$0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">已排訂餐次</div>
+            <div class="kpi-val" id="kpiFilled">0 / 8</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">待填餐次提醒</div>
+            <div class="kpi-val" id="kpiMissing" style="color:#b45309;">0</div>
+          </div>
+        </div>
+
+        <datalist id="vendorDatalist"></datalist>
+        <div class="meal-grid" id="mealGrid"></div>
+      </section>
+
+      <!-- 分頁 2：Excel 匯入 -->
+      <section id="tab-import" class="hidden">
+        <div class="panel">
+          <h2 style="font-size:20px;font-weight:900;margin-bottom:6px;">從 Excel 一鍵貼上匯入</h2>
+          <p style="font-size:14px;color:var(--muted);margin-bottom:12px;">
+            直接在你的 Excel 框選表格（含「國中部／高中部」、「星期一…星期日」、「日期」與「備註」，<strong>一次框選一週或好幾週都可以</strong>）→ 按 <code>Ctrl + C</code> → 貼到下方文字框 → 按「解析預覽」。
+          </p>
+
+          <textarea id="excelInput" class="import-box" placeholder="請在這裡按 Ctrl+V 貼上 Excel 複製的表格內容…"></textarea>
+
+          <div class="toolbar" style="margin-top:12px;">
+            <div class="toolbar-group" style="gap:16px;font-size:14px;font-weight:700;">
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                <input type="checkbox" id="optSunLunch" checked> 週日自動設為「午餐」
+              </label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                <input type="checkbox" id="optFixTypos" checked> 自動統一異體字（瓏總來 → 攏總來）
+              </label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                <input type="checkbox" id="optAddVendors" checked> 新廠商自動加入廠商庫
+              </label>
+            </div>
+            <div class="toolbar-group">
+              <button type="button" class="btn btn-primary" id="btnParseExcel">解析預覽</button>
+              <button type="button" class="btn" id="btnClearExcel">清空</button>
+            </div>
+          </div>
+
+          <div id="importPreviewArea" style="margin-top:16px;"></div>
+        </div>
+      </section>
+
+      <!-- 分頁 3：廠商庫 -->
+      <section id="tab-vendors" class="hidden">
+        <div class="panel">
+          <div class="toolbar" style="margin-bottom:14px;">
+            <div>
+              <h2 style="font-size:20px;font-weight:900;">廠商資料庫管理</h2>
+              <p style="font-size:13.5px;color:var(--muted);">在「菜單編輯」選取這裡的廠商，就會自動帶入預設價格與菜色。</p>
+            </div>
+            <input type="text" id="vendorSearch" placeholder="搜尋廠商或菜色…" style="max-width:260px;">
+          </div>
+
+          <div style="background:#f8f6f0;border:1.5px solid var(--border);border-radius:14px;padding:14px;margin-bottom:16px;">
+            <div style="font-size:14px;font-weight:900;margin-bottom:8px;">新增／更新廠商</div>
+            <div style="display:grid;grid-template-columns:180px 100px 1fr auto;gap:8px;align-items:end;">
+              <div class="field"><label>廠商名稱</label><input type="text" id="newVendorName" placeholder="例如：八方"></div>
+              <div class="field"><label>預設價錢</label><input type="number" id="newVendorPrice" value="100" min="0"></div>
+              <div class="field"><label>預設菜色（請用 / 分隔）</label><input type="text" id="newVendorItems" placeholder="例如：鍋貼 / 水餃"></div>
+              <button type="button" class="btn btn-primary" id="btnSaveVendor">儲存廠商</button>
+            </div>
+          </div>
+
+          <div class="vendor-table-wrap">
+            <table class="vendor-table">
+              <thead>
+                <tr>
+                  <th style="width:180px;">廠商名稱</th>
+                  <th style="width:90px;">價錢</th>
+                  <th>預設菜色</th>
+                  <th style="width:130px;">操作</th>
+                </tr>
+              </thead>
+              <tbody id="vendorTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 分頁 4：設定與網址 -->
+      <section id="tab-settings" class="hidden">
+        <div class="panel">
+          <h2 style="font-size:20px;font-weight:900;margin-bottom:8px;">固定網址一覽</h2>
+          <p style="font-size:13.5px;color:var(--muted);margin-bottom:12px;">學生與家長只要存好對應部別的固定網址，每次點開就會自動跳出當週菜單。老師端網址含代碼，<strong>切勿貼到學生群組</strong>。</p>
+          <div id="urlsList"></div>
+        </div>
+
+        <div class="panel">
+          <h2 style="font-size:20px;font-weight:900;margin-bottom:12px;">學生端顯示方式與海報文字設定</h2>
+          <div class="settings-grid">
+            <div class="field">
+              <label>學生端自動換週規則</label>
+              <select id="setDisplayMode">
+                <option value="auto_latest">自動依台灣日期顯示當週（若未更新則顯示最近一週）</option>
+                <option value="auto_empty">自動依台灣日期顯示當週（若未更新則顯示尚未發布）</option>
+                <option value="pin">手動鎖定顯示指定週次（適合提早開放下週菜單）</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>指定顯示週次（選「手動鎖定」時生效）</label>
+              <select id="setPinnedWeek"></select>
+            </div>
+            <div class="field">
+              <label>國中部海報副標題（機構名稱）</label>
+              <input type="text" id="setJuniorSubtitle">
+            </div>
+            <div class="field">
+              <label>高中部海報副標題（機構名稱）</label>
+              <input type="text" id="setSeniorSubtitle">
+            </div>
+            <div class="field">
+              <label>國中部海報主標題</label>
+              <input type="text" id="setJuniorTitle">
+            </div>
+            <div class="field">
+              <label>高中部海報主標題</label>
+              <input type="text" id="setSeniorTitle">
+            </div>
+            <div class="field">
+              <label>學生端預設字級</label>
+              <select id="setDefaultFontSize">
+                <option value="normal">標準字</option>
+                <option value="large">大字清晰版（推薦）</option>
+                <option value="xlarge">特大護眼版</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>本週尚未發布提示文字</label>
+              <input type="text" id="setEmptyNotice">
+            </div>
+            <div class="field" style="grid-column:1 / -1;">
+              <label>底部「到班時間」說明</label>
+              <input type="text" id="setWeekdayTime">
+            </div>
+            <div class="field" style="grid-column:1 / -1;">
+              <label>底部「加訂截止與提醒」文字</label>
+              <input type="text" id="setReminder">
+            </div>
+          </div>
+          <div style="margin-top:16px;display:flex;justify-content:flex-end;">
+            <button type="button" class="btn btn-primary" id="btnSaveSettings">儲存所有設定</button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- 發布紀錄 Modal -->
+  <div class="modal-backdrop" id="historyModal">
+    <div class="modal" style="max-width:760px;">
+      <div class="modal-head">
+        <h3>發布紀錄（保留最近 20 筆）</h3>
+        <button type="button" class="btn btn-sm" onclick="closeModal('historyModal')">關閉</button>
+      </div>
+      <div id="historyList"></div>
+    </div>
+  </div>
+
+  <!-- 預覽學生海報 Modal -->
+  <div class="modal-backdrop" id="previewModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>學生端畫面預覽（目前草稿）</h3>
+        <div class="toolbar-group">
+          <button type="button" class="btn btn-sm btn-primary" id="btnPrevDesktop">電腦版海報</button>
+          <button type="button" class="btn btn-sm" id="btnPrevMobile">手機版卡片</button>
+          <button type="button" class="btn btn-sm" onclick="closeModal('previewModal')">關閉</button>
+        </div>
+      </div>
+      <div class="prev-poster-wrap" id="posterPreviewContent"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      const cfg = window.MENU_CONFIG || {};
+      const GAS_URL = String(cfg.GAS_URL || '').trim();
+      const OFFLINE_KEY = 'bento_teacher_offline_v1';
+      const SESSION_KEY = 'bento_teacher_admin_key_v1';
+      const params = new URLSearchParams(window.location.search);
+
+      let adminKey = params.get('k') || sessionStorage.getItem(SESSION_KEY) || '';
+      let isOffline = !GAS_URL;
+      let db = null; // { serverDate, serverTime, settings, vendors, weeks: { wk: { draft, published, updatedAt, publishedAt } }, history: [] }
+      let currentDept = 'junior';
+      let currentWeekKey = '';
+      let undoStack = [];
+      let parsedImportWeeks = {};
+      let previewDevice = 'desktop';
+
+      function esc(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      function toast(msg, ms = 2600) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.remove('show'), ms);
+      }
+
+      window.closeModal = function (id) {
+        document.getElementById(id).classList.remove('show');
+      };
+
+      function getTaipeiTodayStr() {
+        try {
+          const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit'
+          }).formatToParts(new Date());
+          const m = {};
+          parts.forEach(p => { m[p.type] = p.value; });
+          return `${m.year}-${m.month}-${m.day}`;
+        } catch (e) {
+          return new Date().toISOString().slice(0, 10);
+        }
+      }
+
+      function getMondayKey(dateStr) {
+        const clean = String(dateStr || '').replace(/\//g, '-').slice(0, 10);
+        const [y, m, d] = clean.split('-').map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d));
+        const dow = dt.getUTCDay();
+        dt.setUTCDate(dt.getUTCDate() + (dow === 0 ? -6 : 1 - dow));
+        return dt.toISOString().slice(0, 10);
+      }
+
+      function addDaysIso(weekKey, days) {
+        const [y, m, d] = weekKey.replace(/\//g, '-').split('-').map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d));
+        dt.setUTCDate(dt.getUTCDate() + days);
+        return dt.toISOString().slice(0, 10);
+      }
+
+      function slashDate(iso) { return String(iso || '').replace(/-/g, '/'); }
+      function shortDate(d) {
+        const p = String(d || '').replace(/-/g, '/').split('/');
+        return p.length === 3 ? `${Number(p[1])}/${Number(p[2])}` : d;
+      }
+
+      function makeBlankWeek(mondayKey) {
+        const template = [
+          [0, '星期一', '晚餐'], [1, '星期二', '晚餐'], [2, '星期三', '晚餐'], [3, '星期四', '晚餐'],
+          [4, '星期五', '晚餐'], [5, '星期六', '午餐'], [5, '星期六', '晚餐'], [6, '星期日', '午餐'],
+        ];
+        const slots = () => template.map(([off, dayLabel, mealType]) => ({
+          date: slashDate(addDaysIso(mondayKey, off)),
+          dayLabel, mealType, vendor: '', price: 100, qty: 0, items: '', note: ''
+        }));
+        return { junior: slots(), senior: slots() };
+      }
+
+      function buildOfflineDb() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(OFFLINE_KEY) || 'null');
+          if (saved && saved.weeks && saved.vendors) return saved;
+        } catch (e) {}
+        const seed = JSON.parse(JSON.stringify(cfg.SEED_PUBLIC || { vendors: {}, weeks: {}, settings: {} }));
+        const weeks = {};
+        Object.keys(seed.weeks || {}).forEach(wk => {
+          const w = seed.weeks[wk];
+          ['junior', 'senior'].forEach(dept => {
+            (w[dept] || []).forEach(s => { if (s.qty == null) s.qty = 0; });
+          });
+          weeks[wk] = { draft: w, published: JSON.parse(JSON.stringify(w)), updatedAt: '', publishedAt: '' };
+        });
+        return {
+          serverDate: getTaipeiTodayStr(),
+          serverTime: new Date().toISOString().slice(0, 19).replace('T', ' '),
+          settings: seed.settings || {},
+          vendors: seed.vendors || {},
+          weeks,
+          history: []
+        };
+      }
+
+      function saveOfflineDb() {
+        try { localStorage.setItem(OFFLINE_KEY, JSON.stringify(db)); } catch (e) {}
+      }
+
+      async function apiPost(payload) {
+        if (isOffline) {
+          return handleOfflineAction(payload);
+        }
+        document.getElementById('serverSyncBadge').textContent = '儲存中…';
+        try {
+          const res = await fetch(GAS_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // 避開 GAS CORS Preflight
+            body: JSON.stringify(Object.assign({ k: adminKey }, payload))
+          });
+          const json = await res.json();
+          if (!json.ok) {
+            toast('錯誤：' + (json.message || '操作失敗'), 3500);
+            document.getElementById('serverSyncBadge').textContent = '操作失敗';
+            return json;
+          }
+          if (json.data) {
+            db = json.data;
+            renderAll();
+          }
+          document.getElementById('serverSyncBadge').textContent = '已同步 ' + (db.serverTime || '').slice(11, 16);
+          if (json.message) toast(json.message);
+          return json;
+        } catch (err) {
+          toast('連線失敗，請檢查網路或 GAS 部署設定', 4000);
+          document.getElementById('serverSyncBadge').textContent = '連線錯誤';
+          return { ok: false, message: String(err) };
+        }
+      }
+
+      function handleOfflineAction(payload) {
+        const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
+        if (payload.action === 'saveDraft') {
+          const wk = payload.weekKey;
+          if (!db.weeks[wk]) db.weeks[wk] = { draft: makeBlankWeek(wk), published: null, updatedAt: '', publishedAt: '' };
+          db.weeks[wk].draft[payload.dept] = JSON.parse(JSON.stringify(payload.slots));
+          db.weeks[wk].updatedAt = now;
+        } else if (payload.action === 'publishWeek') {
+          const wk = payload.weekKey;
+          if (!db.weeks[wk]) db.weeks[wk] = { draft: makeBlankWeek(wk), published: null, updatedAt: '', publishedAt: '' };
+          db.weeks[wk].draft[payload.dept] = JSON.parse(JSON.stringify(payload.slots));
+          if (!db.weeks[wk].published) db.weeks[wk].published = { junior: [], senior: [] };
+          db.weeks[wk].published[payload.dept] = JSON.parse(JSON.stringify(payload.slots));
+          db.weeks[wk].publishedAt = now;
+          db.history.unshift({
+            id: 'H' + Date.now(), timestamp: now,
+            label: `發布 ${wk}（${payload.dept === 'senior' ? '高中部' : '國中部'}）`,
+            weekKey: wk, dept: payload.dept,
+            snapshot: JSON.parse(JSON.stringify(db.weeks[wk].published))
+          });
+          db.history = db.history.slice(0, 20);
+        } else if (payload.action === 'importWeeks') {
+          Object.keys(payload.weeks || {}).forEach(wk => {
+            if (!db.weeks[wk]) db.weeks[wk] = { draft: makeBlankWeek(wk), published: null, updatedAt: '', publishedAt: '' };
+            ['junior', 'senior'].forEach(dept => {
+              if (payload.weeks[wk][dept] && payload.weeks[wk][dept].length) {
+                db.weeks[wk].draft[dept] = payload.weeks[wk][dept];
+                if (payload.addNewVendors) {
+                  payload.weeks[wk][dept].forEach(s => {
+                    if (s.mealType !== '本日無訂餐' && s.vendor && !db.vendors[s.vendor]) {
+                      db.vendors[s.vendor] = { price: Number(s.price) || 100, items: s.items || '' };
+                    }
+                  });
+                }
+              }
+            });
+            if (payload.publishNow) {
+              db.weeks[wk].published = JSON.parse(JSON.stringify(db.weeks[wk].draft));
+              db.weeks[wk].publishedAt = now;
+              db.history.unshift({
+                id: 'H' + Date.now() + Math.random(), timestamp: now,
+                label: `Excel 匯入並發布 ${wk}`, weekKey: wk, dept: 'all',
+                snapshot: JSON.parse(JSON.stringify(db.weeks[wk].published))
+              });
+              db.history = db.history.slice(0, 20);
+            }
+          });
+        } else if (payload.action === 'restoreHistory') {
+          const hit = db.history.find(h => h.id === payload.historyId);
+          if (hit) {
+            db.weeks[hit.weekKey].draft = JSON.parse(JSON.stringify(hit.snapshot));
+            if (payload.publishNow) db.weeks[hit.weekKey].published = JSON.parse(JSON.stringify(hit.snapshot));
+          }
+        } else if (payload.action === 'saveVendor') {
+          db.vendors[payload.name] = { price: Number(payload.price) || 0, items: payload.items || '' };
+        } else if (payload.action === 'deleteVendor') {
+          delete db.vendors[payload.name];
+        } else if (payload.action === 'saveSettings') {
+          db.settings = Object.assign({}, db.settings, payload.settings);
+        }
+        saveOfflineDb();
+        renderAll();
+        toast('（離線示範）已暫存於本機瀏覽器');
+        return { ok: true, data: db };
+      }
+
+      // ---------------------- 登入與啟動 ----------------------
+
+      async function tryLogin(keyInput) {
+        const errEl = document.getElementById('loginErr');
+        errEl.style.display = 'none';
+        adminKey = String(keyInput || '').trim();
+
+        if (isOffline) {
+          db = buildOfflineDb();
+          enterApp();
+          return;
+        }
+
+        if (!adminKey) {
+          document.getElementById('loginScreen').classList.remove('hidden');
+          document.getElementById('appScreen').classList.add('hidden');
+          return;
+        }
+
+        try {
+          const sep = GAS_URL.includes('?') ? '&' : '?';
+          const res = await fetch(`${GAS_URL}${sep}action=admin&k=${encodeURIComponent(adminKey)}&t=${Date.now()}`, { cache: 'no-store' });
+          const json = await res.json();
+          if (!json.ok) {
+            errEl.textContent = json.message || '管理代碼錯誤，請重新輸入。';
+            errEl.style.display = 'block';
+            document.getElementById('loginScreen').classList.remove('hidden');
+            document.getElementById('appScreen').classList.add('hidden');
+            return;
+          }
+          sessionStorage.setItem(SESSION_KEY, adminKey);
+          db = json;
+          enterApp();
+        } catch (err) {
+          errEl.textContent = '無法連線至 Google Apps Script，請確認 config.js 中的 GAS_URL 是否正確且部署權限為「所有人」。';
+          errEl.style.display = 'block';
+        }
+      }
+
+      function enterApp() {
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('appScreen').classList.remove('hidden');
+        if (isOffline) {
+          document.getElementById('demoBanner').style.display = 'block';
+          document.getElementById('serverSyncBadge').textContent = '離線示範';
+        } else {
+          document.getElementById('serverSyncBadge').textContent = '已連線試算表';
+        }
+        const todayMonday = getMondayKey(db.serverDate || getTaipeiTodayStr());
+        const keys = Object.keys(db.weeks || {}).sort();
+        currentWeekKey = keys.includes(todayMonday) ? todayMonday : (keys[keys.length - 1] || todayMonday);
+        if (!db.weeks[currentWeekKey]) {
+          db.weeks[currentWeekKey] = { draft: makeBlankWeek(currentWeekKey), published: null, updatedAt: '', publishedAt: '' };
+        }
+        renderAll();
+      }
+
+      // ---------------------- 畫面渲染 ----------------------
+
+      function renderAll() {
+        document.body.setAttribute('data-dept', currentDept);
+        document.getElementById('segJunior').className = currentDept === 'junior' ? 'active junior' : '';
+        document.getElementById('segSenior').className = currentDept === 'senior' ? 'active senior' : '';
+        renderWeekSelect();
+        renderVendorDatalist();
+        renderMealCards();
+        renderVendorsTab();
+        renderSettingsTab();
+      }
+
+      function renderWeekSelect() {
+        const keys = Object.keys(db.weeks || {}).sort();
+        const sel = document.getElementById('weekSelect');
+        const pinSel = document.getElementById('setPinnedWeek');
+        const opts = keys.map(k => {
+          const end = slashDate(addDaysIso(k, 6)).slice(5);
+          const hasPub = Boolean(db.weeks[k].published);
+          return `<option value="${esc(k)}">${esc(slashDate(k))} – ${esc(end)}${hasPub ? '' : '（草稿）'}</option>`;
+        }).join('');
+        sel.innerHTML = opts;
+        sel.value = currentWeekKey;
+        pinSel.innerHTML = `<option value="">（不指定）</option>` + opts;
+        pinSel.value = (db.settings && db.settings.pinnedWeekKey) || '';
+      }
+
+      function renderVendorDatalist() {
+        const names = Object.keys(db.vendors || {}).sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+        document.getElementById('vendorCount').textContent = names.length;
+        document.getElementById('vendorDatalist').innerHTML = names.map(n => `<option value="${esc(n)}"></option>`).join('');
+      }
+
+      function getCurrentSlots() {
+        if (!db.weeks[currentWeekKey]) {
+          db.weeks[currentWeekKey] = { draft: makeBlankWeek(currentWeekKey), published: null, updatedAt: '', publishedAt: '' };
+        }
+        const draft = db.weeks[currentWeekKey].draft || makeBlankWeek(currentWeekKey);
+        if (!Array.isArray(draft[currentDept]) || draft[currentDept].length === 0) {
+          draft[currentDept] = makeBlankWeek(currentWeekKey)[currentDept];
+        }
+        return draft[currentDept];
+      }
+
+      function updateStatusAndKpi() {
+        const rec = db.weeks[currentWeekKey] || {};
+        const slots = getCurrentSlots();
+        const pubSlots = rec.published ? (rec.published[currentDept] || []) : null;
+        const pill = document.getElementById('pubStatusPill');
+
+        if (!pubSlots || pubSlots.length === 0) {
+          pill.className = 'status-pill status-draft';
+          pill.textContent = '草稿（尚未發布）';
+        } else if (JSON.stringify(slots) !== JSON.stringify(pubSlots)) {
+          pill.className = 'status-pill status-dirty';
+          pill.textContent = '有未發布變更';
+        } else {
+          pill.className = 'status-pill status-ok';
+          pill.textContent = '已發布（與學生端同步）';
+        }
+
+        let totalQty = 0, totalAmt = 0, filled = 0, missing = 0;
+        slots.forEach(s => {
+          if (s.mealType === '本日無訂餐') {
+            filled++;
+          } else if (s.vendor && s.vendor.trim()) {
+            filled++;
+            const q = Number(s.qty) || 0;
+            const p = Number(s.price) || 0;
+            totalQty += q;
+            totalAmt += q * p;
+          } else {
+            missing++;
+          }
+        });
+        document.getElementById('kpiTotalQty').textContent = `${totalQty.toLocaleString()} 個`;
+        document.getElementById('kpiTotalAmt').textContent = `$${totalAmt.toLocaleString()}`;
+        document.getElementById('kpiFilled').textContent = `${filled} / ${slots.length}`;
+        document.getElementById('kpiMissing').textContent = `${missing}`;
+        document.getElementById('kpiMissing').style.color = missing > 0 ? '#b45309' : '#166534';
+        document.getElementById('btnUndo').disabled = undoStack.length === 0;
+      }
+
+      function pushUndo() {
+        undoStack.push(JSON.stringify(getCurrentSlots()));
+        if (undoStack.length > 20) undoStack.shift();
+        document.getElementById('btnUndo').disabled = false;
+      }
+
+      function renderMealCards() {
+        const slots = getCurrentSlots();
+        const vendorNames = Object.keys(db.vendors || {}).sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+        const quickVendorOpts = `<option value="">快速選廠商…</option>` + vendorNames.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+
+        document.getElementById('mealGrid').innerHTML = slots.map((s, idx) => {
+          const isNone = s.mealType === '本日無訂餐';
+          return `
+            <div class="edit-card ${isNone ? 'is-none' : ''}" data-idx="${idx}">
+              <div class="edit-card-head">
+                <div class="edit-date">${esc(s.date)} ${esc(s.dayLabel)}</div>
+                <select class="meal-sel" data-field="mealType" data-idx="${idx}">
+                  <option value="晚餐" ${s.mealType === '晚餐' ? 'selected' : ''}>晚餐</option>
+                  <option value="午餐" ${s.mealType === '午餐' ? 'selected' : ''}>午餐</option>
+                  <option value="本日無訂餐" ${s.mealType === '本日無訂餐' ? 'selected' : ''}>本日無訂餐</option>
+                </select>
+              </div>
+              ${isNone ? `
+                <div class="field">
+                  <label>備註（會顯示於學生端，例如：放假、補假）</label>
+                  <input type="text" data-field="note" data-idx="${idx}" value="${esc(s.note || '')}" placeholder="例：行憲紀念日、放假">
+                </div>
+              ` : `
+                <div class="field-row">
+                  <div class="field">
+                    <label>廠商名稱</label>
+                    <div class="vendor-combo">
+                      <input type="text" list="vendorDatalist" data-field="vendor" data-idx="${idx}" value="${esc(s.vendor || '')}" placeholder="輸入或選擇廠商">
+                      <select data-field="quickVendor" data-idx="${idx}">${quickVendorOpts}</select>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label>價錢（元）</label>
+                    <input type="number" data-field="price" data-idx="${idx}" value="${Number(s.price) || ''}" min="0" placeholder="100">
+                  </div>
+                  <div class="field">
+                    <label>預估數量 <span class="qty-tag">僅後台</span></label>
+                    <input type="number" data-field="qty" data-idx="${idx}" value="${Number(s.qty) || 0}" min="0">
+                  </div>
+                </div>
+                <div class="field">
+                  <label>
+                    <span>菜色（用 <code>/</code> 分隔，學生端會自動換行）</span>
+                    <button type="button" class="inline-link-btn" data-save-vendor="${idx}">存為此廠商預設</button>
+                  </label>
+                  <input type="text" data-field="items" data-idx="${idx}" value="${esc(s.items || '')}" placeholder="例如：腿庫飯 / 雞腿飯 / 香腸飯">
+                </div>
+                <div class="field">
+                  <label>備註（選填，如：景興校慶補假）</label>
+                  <input type="text" data-field="note" data-idx="${idx}" value="${esc(s.note || '')}" placeholder="留空則不顯示">
+                </div>
+              `}
+            </div>
+          `;
+        }).join('');
+
+        updateStatusAndKpi();
+      }
+
+      // 卡片事件委派
+      const mealGridEl = document.getElementById('mealGrid');
+      mealGridEl.addEventListener('change', e => {
+        const idx = Number(e.target.dataset.idx);
+        const field = e.target.dataset.field;
+        if (isNaN(idx) || !field) return;
+        const slots = getCurrentSlots();
+        const s = slots[idx];
+
+        if (field === 'mealType') {
+          pushUndo();
+          s.mealType = e.target.value;
+          renderMealCards();
+          return;
+        }
+        if (field === 'quickVendor') {
+          const name = e.target.value;
+          if (!name) return;
+          pushUndo();
+          s.vendor = name;
+          if (db.vendors[name]) {
+            s.price = db.vendors[name].price;
+            s.items = db.vendors[name].items;
+          }
+          renderMealCards();
+          toast(`已帶入「${name}」菜色與價格`);
+          return;
+        }
+        if (field === 'vendor') {
+          const name = e.target.value.trim();
+          pushUndo();
+          s.vendor = name;
+          if (db.vendors[name]) {
+            s.price = db.vendors[name].price;
+            s.items = db.vendors[name].items;
+            renderMealCards();
+            toast(`已自動帶入「${name}」預設菜色`);
+            return;
+          }
+        } else if (field === 'price' || field === 'qty') {
+          pushUndo();
+          s[field] = Math.max(0, Number(e.target.value) || 0);
+        } else {
+          pushUndo();
+          s[field] = e.target.value;
+        }
+        updateStatusAndKpi();
+      });
+
+      mealGridEl.addEventListener('input', e => {
+        const idx = Number(e.target.dataset.idx);
+        const field = e.target.dataset.field;
+        if (isNaN(idx) || !field || field === 'quickVendor' || field === 'mealType') return;
+        const s = getCurrentSlots()[idx];
+        if (field === 'price' || field === 'qty') s[field] = Math.max(0, Number(e.target.value) || 0);
+        else s[field] = e.target.value;
+        updateStatusAndKpi();
+      });
+
+      mealGridEl.addEventListener('click', async e => {
+        const vIdx = e.target.dataset.saveVendor;
+        if (vIdx == null) return;
+        const s = getCurrentSlots()[Number(vIdx)];
+        if (!s || !s.vendor.trim()) return toast('請先輸入廠商名稱');
+        await apiPost({ action: 'saveVendor', name: s.vendor.trim(), price: Number(s.price) || 100, items: s.items.trim() });
+      });
+
+      // ---------------------- Excel TSV 智慧解析器 ----------------------
+
+      function parseTsvGrid(text) {
+        const rows = [];
+        let row = [];
+        let cell = '';
+        let inQuotes = false;
+        const src = String(text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+        for (let i = 0; i < src.length; i++) {
+          const ch = src[i];
+          if (inQuotes) {
+            if (ch === '"') {
+              if (src[i + 1] === '"') { cell += '"'; i++; }
+              else inQuotes = false;
+            } else {
+              cell += ch;
+            }
+          } else {
+            if (ch === '"') inQuotes = true;
+            else if (ch === '\t') { row.push(cell); cell = ''; }
+            else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+            else cell += ch;
+          }
+        }
+        if (cell.length > 0 || row.length > 0) { row.push(cell); rows.push(row); }
+        return rows;
+      }
+
+      function normalizeDishes(raw) {
+        let s = String(raw || '').replace(/\r/g, '\n').trim();
+        if (!s) return '';
+        if (s === '沒有' || s === '放假') return '';
+        // 將換行、/、句點/小數點分隔、逗號、頓號統一換成 " / "（保留 + 號）
+        s = s.replace(/\s*[\n/、,，.]+\s*/g, ' / ');
+        s = s.replace(/^\s*\/\s*|\s*\/\s*$/g, '');
+        return s.replace(/\s{2,}/g, ' ').trim();
+      }
+
+      function parseExcelMenus(rawText, opts) {
+        const rows = parseTsvGrid(rawText);
+        const warnings = [];
+        const weeksOut = {};
+        let lastMondayIso = null;
+
+        let r = 0;
+        while (r < rows.length) {
+          const row = rows[r];
+          const firstCell = String(row[0] || '').trim();
+          if (firstCell.includes('國中部') && rows[r + 2]) {
+            const jVendorRow = rows[r + 1] || [];
+            const jDishRow = rows[r + 2] || [];
+            // 找到接下來的高中部區塊
+            let sIdx = -1;
+            for (let k = r + 3; k < Math.min(rows.length, r + 6); k++) {
+              if (String((rows[k] && rows[k][0]) || '').trim().includes('高中部')) { sIdx = k; break; }
+            }
+            const sVendorRow = sIdx >= 0 ? (rows[sIdx + 1] || []) : [];
+            const sDishRow = sIdx >= 0 ? (rows[sIdx + 2] || []) : [];
+            const scanStart = sIdx >= 0 ? sIdx + 3 : r + 3;
+
+            // 找星期列、日期列、備註列
+            let dayRow = [], dateRow = [], noteRow = [];
+            let nextR = scanStart;
+            for (let k = scanStart; k < Math.min(rows.length, scanStart + 4); k++) {
+              const c0 = String((rows[k] && rows[k][0]) || '').trim();
+              if (c0.includes('國中部')) break;
+              if (c0.startsWith('星期')) { dayRow = rows[k]; nextR = k + 1; }
+              else if (/^\d{4}\/\d{1,2}\/\d{1,2}$/.test(c0) || /^\d{4}-\d{1,2}-\d{1,2}$/.test(c0)) { dateRow = rows[k]; nextR = k + 1; }
+              else if (c0.includes('備註')) { noteRow = rows[k]; nextR = k + 1; }
+            }
+
+            // 判斷週一日期（若無日期列則自動接續上一週 +7 天）
+            let mondayIso = '';
+            const rawFirstDate = String(dateRow[0] || '').trim();
+            if (/^\d{4}[/-]\d{1,2}[/-]\d{1,2}$/.test(rawFirstDate)) {
+              const [y, m, d] = rawFirstDate.split(/[/-]/).map(Number);
+              mondayIso = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+              mondayIso = getMondayKey(mondayIso);
+            } else if (lastMondayIso) {
+              mondayIso = addDaysIso(lastMondayIso, 7);
+              warnings.push(`偵測到缺少日期列，已自動接續上一週推算為 ${slashDate(mondayIso)} 週次`);
+            } else {
+              mondayIso = getMondayKey(getTaipeiTodayStr());
+              warnings.push(`找不到日期列，暫以本週 ${slashDate(mondayIso)} 作為週次`);
+            }
+            lastMondayIso = mondayIso;
+
+            const slotOffsets = [0, 1, 2, 3, 4, 5, 5, 6];
+            const defaultDays = ['星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期六', '星期日'];
+            const defaultMeals = ['晚餐', '晚餐', '晚餐', '晚餐', '晚餐', '午餐', '晚餐', '午餐'];
+            const weekObj = { junior: [], senior: [] };
+
+            for (let slotIdx = 0; slotIdx < 8; slotIdx++) {
+              const base = slotIdx * 4;
+              const rawDayMeal = String(dayRow[base] || '').trim();
+              const parts = rawDayMeal.split(/\s+/);
+              const dayLabel = parts[0] || defaultDays[slotIdx];
+              let mealType = parts[1] || defaultMeals[slotIdx];
+              if (dayLabel.includes('日') && opts.sunLunch) mealType = '午餐';
+
+              const rawDate = String(dateRow[base] || '').trim();
+              let dateStr = slashDate(addDaysIso(mondayIso, slotOffsets[slotIdx]));
+              if (/^\d{4}[/-]\d{1,2}[/-]\d{1,2}$/.test(rawDate)) {
+                const [yy, mm, dd] = rawDate.split(/[/-]/).map(Number);
+                dateStr = `${yy}/${String(mm).padStart(2, '0')}/${String(dd).padStart(2, '0')}`;
+              }
+
+              let note = String(noteRow[base + 1] || '').trim();
+              if (note.includes('有突然的課程增減寫這邊')) note = '';
+
+              function buildSlot(vRow, dRow, deptLabel) {
+                let vendor = String(vRow[base + 1] || '').trim();
+                const priceNum = Number(String(vRow[base + 2] || '').replace(/[^\d.]/g, '')) || 0;
+                const qtyNum = Number(String(vRow[base + 3] || '').replace(/[^\d]/g, '')) || 0;
+                const rawDish = String(dRow[base + 1] || '').trim();
+                let items = normalizeDishes(rawDish);
+
+                if (opts.fixTypos && vendor === '瓏總來') {
+                  vendor = '攏總來';
+                  warnings.push(`${dateStr}（${deptLabel}）已自動修正廠商異體字「瓏總來 → 攏總來」`);
+                }
+
+                let finalMeal = mealType;
+                let finalNote = note;
+                if (vendor === '沒有' || rawDish === '放假') {
+                  finalMeal = '本日無訂餐';
+                  if (rawDish === '放假' && !finalNote) finalNote = '放假';
+                  return { date: dateStr, dayLabel, mealType: finalMeal, vendor: '', price: 0, qty: 0, items: '', note: finalNote };
+                }
+
+                // 常見誤植提醒：八方配到非鍋貼水餃
+                if (vendor.includes('八方') && items && !items.includes('鍋貼') && !items.includes('水餃')) {
+                  warnings.push(`⚠ ${dateStr}（${deptLabel}）廠商為「${vendor}」，但菜色寫成「${items}」，請檢查是否貼錯！`);
+                }
+
+                return {
+                  date: dateStr, dayLabel, mealType: finalMeal,
+                  vendor, price: vendor ? (priceNum || 100) : 0, qty: qtyNum, items, note: finalNote
+                };
+              }
+
+              weekObj.junior.push(buildSlot(jVendorRow, jDishRow, '國中'));
+              weekObj.senior.push(buildSlot(sVendorRow, sDishRow, '高中'));
+            }
+
+            weeksOut[mondayIso] = weekObj;
+            r = Math.max(nextR, r + 1);
+            continue;
+          }
+          r++;
+        }
+        return { weeks: weeksOut, warnings };
+      }
+
+      document.getElementById('btnParseExcel').addEventListener('click', () => {
+        const text = document.getElementById('excelInput').value;
+        if (!text.trim()) return toast('請先貼上 Excel 表格內容');
+        const opts = {
+          sunLunch: document.getElementById('optSunLunch').checked,
+          fixTypos: document.getElementById('optFixTypos').checked,
+        };
+        const res = parseExcelMenus(text, opts);
+        parsedImportWeeks = res.weeks;
+        const keys = Object.keys(res.weeks).sort();
+        const area = document.getElementById('importPreviewArea');
+        if (keys.length === 0) {
+          area.innerHTML = `<div class="warn-box">解析不到任何週次，請確認複製的內容包含「國中部」與「高中部」標題列。</div>`;
+          return;
+        }
+        const warnHtml = res.warnings.length
+          ? `<div class="warn-box">${res.warnings.map(w => `<div>• ${esc(w)}</div>`).join('')}</div>`
+          : '';
+        const weeksHtml = keys.map(wk => {
+          const w = res.weeks[wk];
+          const rowsHtml = w.junior.map((js, i) => {
+            const ss = w.senior[i];
+            return `<tr>
+              <td>${esc(shortDate(js.date))} ${esc(js.dayLabel.replace('星期', ''))} ${esc(js.mealType)}</td>
+              <td><strong>${esc(js.vendor || (js.mealType === '本日無訂餐' ? '無訂餐' : '（空）'))}</strong>${js.price ? ` $${js.price}` : ''}<br><span style="color:#5c665f">${esc(js.items)}</span></td>
+              <td>${js.qty}</td>
+              <td><strong>${esc(ss.vendor || (ss.mealType === '本日無訂餐' ? '無訂餐' : '（空）'))}</strong>${ss.price ? ` $${ss.price}` : ''}<br><span style="color:#5c665f">${esc(ss.items)}</span></td>
+              <td>${ss.qty}</td>
+              <td>${esc(js.note || ss.note || '')}</td>
+            </tr>`;
+          }).join('');
+          return `
+            <div class="preview-week">
+              <div class="preview-week-head">
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                  <input type="checkbox" class="imp-week-chk" value="${esc(wk)}" checked>
+                  <span>${esc(slashDate(wk))} – ${esc(slashDate(addDaysIso(wk, 6)))}</span>
+                </label>
+              </div>
+              <div style="overflow-x:auto;">
+                <table class="mini-table">
+                  <thead><tr><th>日期餐別</th><th>國中部</th><th>量</th><th>高中部</th><th>量</th><th>備註</th></tr></thead>
+                  <tbody>${rowsHtml}</tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        area.innerHTML = `
+          <div class="toolbar">
+            <div style="font-size:15px;font-weight:900;">共解析出 ${keys.length} 週菜單，請確認無誤後匯入：</div>
+            <div class="toolbar-group">
+              <button type="button" class="btn" id="btnApplyImportDraft">存為草稿</button>
+              <button type="button" class="btn btn-publish" id="btnApplyImportPub">匯入並直接發布</button>
+            </div>
+          </div>
+          ${warnHtml}
+          ${weeksHtml}
+        `;
+
+        const doImport = async (publishNow) => {
+          const picked = Array.from(document.querySelectorAll('.imp-week-chk:checked')).map(el => el.value);
+          if (!picked.length) return toast('請至少勾選一週');
+          const sub = {};
+          picked.forEach(k => { sub[k] = parsedImportWeeks[k]; });
+          const r = await apiPost({
+            action: 'importWeeks',
+            weeks: sub,
+            publishNow,
+            addNewVendors: document.getElementById('optAddVendors').checked,
+          });
+          if (r.ok) {
+            currentWeekKey = picked[0];
+            renderAll();
+            switchTab('edit');
+          }
+        };
+        document.getElementById('btnApplyImportDraft').onclick = () => doImport(false);
+        document.getElementById('btnApplyImportPub').onclick = () => doImport(true);
+      });
+
+      document.getElementById('btnClearExcel').addEventListener('click', () => {
+        document.getElementById('excelInput').value = '';
+        document.getElementById('importPreviewArea').innerHTML = '';
+      });
+
+      // ---------------------- 廠商庫分頁 ----------------------
+
+      function renderVendorsTab() {
+        const q = (document.getElementById('vendorSearch').value || '').trim().toLowerCase();
+        const names = Object.keys(db.vendors || {}).sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+        const filtered = q ? names.filter(n => n.toLowerCase().includes(q) || (db.vendors[n].items || '').toLowerCase().includes(q)) : names;
+        document.getElementById('vendorTableBody').innerHTML = filtered.map(name => {
+          const v = db.vendors[name];
+          return `<tr>
+            <td><strong>${esc(name)}</strong></td>
+            <td>$${Number(v.price) || 0}</td>
+            <td>${esc(v.items || '')}</td>
+            <td>
+              <button type="button" class="btn btn-sm" data-edit-vendor="${esc(name)}">編輯</button>
+              <button type="button" class="btn btn-sm btn-danger" data-del-vendor="${esc(name)}">刪除</button>
+            </td>
+          </tr>`;
+        }).join('') || '<tr><td colspan="4" style="text-align:center;color:#6b7280;padding:24px;">找不到符合的廠商</td></tr>';
+      }
+
+      document.getElementById('vendorSearch').addEventListener('input', renderVendorsTab);
+      document.getElementById('btnSaveVendor').addEventListener('click', async () => {
+        const name = document.getElementById('newVendorName').value.trim();
+        const price = Number(document.getElementById('newVendorPrice').value) || 0;
+        const items = document.getElementById('newVendorItems').value.trim();
+        if (!name) return toast('請輸入廠商名稱');
+        const r = await apiPost({ action: 'saveVendor', name, price, items });
+        if (r.ok) {
+          document.getElementById('newVendorName').value = '';
+          document.getElementById('newVendorItems').value = '';
+        }
+      });
+
+      document.getElementById('vendorTableBody').addEventListener('click', async e => {
+        const editName = e.target.dataset.editVendor;
+        const delName = e.target.dataset.delVendor;
+        if (editName && db.vendors[editName]) {
+          document.getElementById('newVendorName').value = editName;
+          document.getElementById('newVendorPrice').value = db.vendors[editName].price;
+          document.getElementById('newVendorItems').value = db.vendors[editName].items;
+          document.getElementById('newVendorItems').focus();
+          toast(`已帶入「${editName}」，修改後按「儲存廠商」`);
+        } else if (delName) {
+          if (!confirm(`確定刪除廠商「${delName}」嗎？（不會影響已排好的歷史菜單）`)) return;
+          await apiPost({ action: 'deleteVendor', name: delName });
+        }
+      });
+
+      // ---------------------- 設定與固定網址 ----------------------
+
+      function getBaseFolderUrl() {
+        return window.location.origin + window.location.pathname.replace(/[^/]*$/, '');
+      }
+
+      function renderSettingsTab() {
+        const st = db.settings || {};
+        document.getElementById('setDisplayMode').value = st.displayMode || 'auto_latest';
+        document.getElementById('setPinnedWeek').value = st.pinnedWeekKey || '';
+        document.getElementById('setJuniorSubtitle').value = st.juniorSubtitle || '';
+        document.getElementById('setSeniorSubtitle').value = st.seniorSubtitle || '';
+        document.getElementById('setJuniorTitle').value = st.juniorTitle || '';
+        document.getElementById('setSeniorTitle').value = st.seniorTitle || '';
+        document.getElementById('setDefaultFontSize').value = st.defaultFontSize || 'large';
+        document.getElementById('setEmptyNotice').value = st.emptyNotice || '';
+        document.getElementById('setWeekdayTime').value = st.weekdayTime || '';
+        document.getElementById('setReminder').value = st.reminder || '';
+
+        const base = getBaseFolderUrl();
+        const links = [
+          { label: '國中部學生端網址（貼到國中部群組）', url: `${base}index.html?dept=junior` },
+          { label: '高中部學生端網址（貼到高中部群組）', url: `${base}index.html?dept=senior` },
+          { label: '老師端後台網址（僅供你與同事書籤使用）', url: `${base}teacher.html${adminKey ? '?k=' + encodeURIComponent(adminKey) : ''}` },
+        ];
+        document.getElementById('urlsList').innerHTML = links.map(l => `
+          <div class="url-item">
+            <div>
+              <div style="font-size:13px;font-weight:900;color:var(--accent);">${esc(l.label)}</div>
+              <div class="url-code">${esc(l.url)}</div>
+            </div>
+            <button type="button" class="btn btn-sm" data-copy-url="${esc(l.url)}">複製網址</button>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('urlsList').addEventListener('click', e => {
+        const u = e.target.dataset.copyUrl;
+        if (u) copyText(u, '網址已複製！');
+      });
+
+      document.getElementById('btnSaveSettings').addEventListener('click', async () => {
+        const settings = {
+          displayMode: document.getElementById('setDisplayMode').value,
+          pinnedWeekKey: document.getElementById('setPinnedWeek').value,
+          juniorSubtitle: document.getElementById('setJuniorSubtitle').value.trim(),
+          seniorSubtitle: document.getElementById('setSeniorSubtitle').value.trim(),
+          juniorTitle: document.getElementById('setJuniorTitle').value.trim(),
+          seniorTitle: document.getElementById('setSeniorTitle').value.trim(),
+          defaultFontSize: document.getElementById('setDefaultFontSize').value,
+          emptyNotice: document.getElementById('setEmptyNotice').value.trim(),
+          weekdayTime: document.getElementById('setWeekdayTime').value.trim(),
+          reminder: document.getElementById('setReminder').value.trim(),
+        };
+        await apiPost({ action: 'saveSettings', settings });
+      });
+
+      // ---------------------- 文字複製 & PNG 海報產生 ----------------------
+
+      function copyText(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => toast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+
+      function fallbackCopy(text, successMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); toast(successMsg); } catch (e) { toast('複製失敗，請手動選取'); }
+        document.body.removeChild(ta);
+      }
+
+      function buildLineText() {
+        const st = db.settings || {};
+        const title = currentDept === 'senior' ? (st.seniorTitle || '高中部 本週便當菜單') : (st.juniorTitle || '國中部 本週便當菜單');
+        const range = `${slashDate(currentWeekKey)} – ${slashDate(addDaysIso(currentWeekKey, 6))}`;
+        const slots = getCurrentSlots();
+        const lines = [`【${title}】${range}`];
+        slots.forEach(s => {
+          const d = `${shortDate(s.date)}(${s.dayLabel.replace('星期', '')})`;
+          if (s.mealType === '本日無訂餐') {
+            lines.push(`・${d}｜本日無訂餐${s.note ? `（${s.note}）` : ''}`);
+          } else {
+            const p = Number(s.price) > 0 ? ` $${s.price}` : '';
+            const n = s.note ? `（${s.note}）` : '';
+            lines.push(`・${d} ${s.mealType}｜${s.vendor || '待定'}${p}${n}`);
+            if (s.items) lines.push(`  ${s.items}`);
+          }
+        });
+        if (st.weekdayTime) lines.push(`\n※ ${st.weekdayTime}`);
+        if (st.reminder) lines.push(`※ ${st.reminder}`);
+        return lines.join('\n');
+      }
+
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function wrapCjk(ctx, text, maxWidth) {
+        const chars = Array.from(String(text || ''));
+        const lines = [];
+        let line = '';
+        chars.forEach(ch => {
+          const test = line + ch;
+          if (ctx.measureText(test).width > maxWidth && line.length > 0) {
+            lines.push(line);
+            line = ch;
+          } else {
+            line = test;
+          }
+        });
+        if (line) lines.push(line);
+        return lines;
+      }
+
+      function downloadPosterPng() {
+        const W = 1600, H = 1080;
+        const canvas = document.createElement('canvas');
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext('2d');
+        const isSenior = currentDept === 'senior';
+        const palette = isSenior
+          ? { accent: '#8c4d21', dark: '#633312', soft: '#f9ecdf', border: '#cfa074', plaidA: '#f7ece0', plaidB: 'rgba(196,137,88,0.28)' }
+          : { accent: '#2f5f44', dark: '#1f422e', soft: '#e6f0e8', border: '#8eb294', plaidA: '#e8f1e8', plaidB: 'rgba(128,169,134,0.28)' };
+        const fontFam = '"Zen Maru Gothic", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+
+        // 白底外圍
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, W, H);
+
+        // 格紋海報底
+        const patCan = document.createElement('canvas');
+        patCan.width = 48; patCan.height = 48;
+        const pctx = patCan.getContext('2d');
+        pctx.fillStyle = palette.plaidA;
+        pctx.fillRect(0, 0, 48, 48);
+        pctx.fillStyle = palette.plaidB;
+        pctx.fillRect(0, 0, 24, 48);
+        pctx.fillRect(0, 0, 48, 24);
+        const pat = ctx.createPattern(patCan, 'repeat');
+
+        drawRoundedRect(ctx, 28, 28, W - 56, H - 56, 36);
+        ctx.fillStyle = pat;
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = palette.border;
+        ctx.stroke();
+
+        // 內層米白板
+        drawRoundedRect(ctx, 64, 64, W - 128, H - 128, 26);
+        ctx.fillStyle = '#FFFDF9';
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = palette.border;
+        ctx.stroke();
+
+        const st = db.settings || {};
+        const sub = isSenior ? (st.seniorSubtitle || '') : (st.juniorSubtitle || '');
+        const title = isSenior ? (st.seniorTitle || '高中部 本週便當菜單') : (st.juniorTitle || '國中部 本週便當菜單');
+        const rangeStr = `${slashDate(currentWeekKey)} – ${slashDate(addDaysIso(currentWeekKey, 6))}`;
+
+        ctx.textAlign = 'center';
+        if (sub) {
+          ctx.font = `700 22px ${fontFam}`;
+          ctx.fillStyle = palette.accent;
+          ctx.fillText(sub, W / 2, 118);
+        }
+        ctx.font = `900 50px ${fontFam}`;
+        ctx.fillStyle = palette.dark;
+        ctx.fillText(title, W / 2, 178);
+
+        // 日期膠囊
+        drawRoundedRect(ctx, W / 2 - 190, 198, 380, 46, 23);
+        ctx.fillStyle = palette.accent;
+        ctx.fill();
+        ctx.font = `900 26px ${fontFam}`;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText(rangeStr, W / 2, 230);
+
+        // 4x2 卡片
+        const slots = getCurrentSlots();
+        const startX = 104, startY = 272, gapX = 20, gapY = 20;
+        const cardW = (W - 208 - gapX * 3) / 4;
+        const cardH = 292;
+
+        slots.forEach((s, i) => {
+          const col = i % 4, row = Math.floor(i / 4);
+          const x = startX + col * (cardW + gapX);
+          const y = startY + row * (cardH + gapY);
+          const isNone = s.mealType === '本日無訂餐' || (!s.vendor && !s.items);
+
+          drawRoundedRect(ctx, x, y, cardW, cardH, 20);
+          ctx.fillStyle = isNone ? '#F3F4F6' : '#FFFFFF';
+          ctx.fill();
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = isNone ? '#D1D5DB' : '#DFDCD3';
+          ctx.stroke();
+
+          // 頂部日期與餐別
+          ctx.textAlign = 'left';
+          ctx.font = `900 25px ${fontFam}`;
+          ctx.fillStyle = palette.dark;
+          ctx.fillText(`${shortDate(s.date)}（${s.dayLabel.replace('星期', '')}）`, x + 20, y + 44);
+
+          const bColor = isNone ? '#9CA3AF' : (s.mealType === '午餐' ? '#C2590A' : '#1E3A5F');
+          const bLabel = isNone ? '無訂餐' : s.mealType;
+          drawRoundedRect(ctx, x + cardW - 102, y + 18, 82, 34, 17);
+          ctx.fillStyle = bColor;
+          ctx.fill();
+          ctx.textAlign = 'center';
+          ctx.font = `900 18px ${fontFam}`;
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillText(bLabel, x + cardW - 61, y + 42);
+
+          // 分隔線
+          ctx.strokeStyle = '#E5E2DA';
+          ctx.setLineDash([6, 5]);
+          ctx.beginPath();
+          ctx.moveTo(x + 18, y + 64);
+          ctx.lineTo(x + cardW - 18, y + 64);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          if (isNone) {
+            ctx.textAlign = 'center';
+            ctx.font = `900 32px ${fontFam}`;
+            ctx.fillStyle = '#6B7280';
+            ctx.fillText('本日無訂餐', x + cardW / 2, y + 165);
+            if (s.note) {
+              ctx.font = `700 21px ${fontFam}`;
+              ctx.fillStyle = '#92400E';
+              ctx.fillText(s.note, x + cardW / 2, y + 210);
+            }
+          } else {
+            ctx.textAlign = 'left';
+            ctx.font = `900 30px ${fontFam}`;
+            ctx.fillStyle = '#1F2922';
+            const vendorLines = wrapCjk(ctx, s.vendor || '待定', cardW - 120);
+            ctx.fillText(vendorLines[0], x + 20, y + 108);
+
+            if (Number(s.price) > 0) {
+              drawRoundedRect(ctx, x + cardW - 92, y + 80, 72, 36, 10);
+              ctx.fillStyle = palette.soft;
+              ctx.fill();
+              ctx.strokeStyle = palette.border;
+              ctx.lineWidth = 1.5;
+              ctx.stroke();
+              ctx.textAlign = 'center';
+              ctx.font = `900 21px ${fontFam}`;
+              ctx.fillStyle = palette.dark;
+              ctx.fillText(`$${Number(s.price)}`, x + cardW - 56, y + 106);
+            }
+
+            // 菜色逐條繪製
+            ctx.textAlign = 'left';
+            ctx.font = `700 21px ${fontFam}`;
+            const dishes = String(s.items || '').split(/\s*[/\n]+\s*/).map(d => d.trim()).filter(Boolean);
+            let curY = y + 148;
+            dishes.slice(0, 5).forEach(d => {
+              const wrapped = wrapCjk(ctx, d, cardW - 58);
+              wrapped.forEach((wl, wIdx) => {
+                if (curY > y + cardH - (s.note ? 44 : 16)) return;
+                if (wIdx === 0) {
+                  ctx.fillStyle = palette.accent;
+                  ctx.beginPath();
+                  ctx.arc(x + 26, curY - 7, 4, 0, Math.PI * 2);
+                  ctx.fill();
+                }
+                ctx.fillStyle = '#2F3A33';
+                ctx.fillText(wl, x + 38, curY);
+                curY += 28;
+              });
+            });
+
+            if (s.note) {
+              ctx.font = `700 17px ${fontFam}`;
+              drawRoundedRect(ctx, x + 20, y + cardH - 42, Math.min(cardW - 40, ctx.measureText(s.note).width + 28), 29, 8);
+              ctx.fillStyle = '#FEF3C7';
+              ctx.fill();
+              ctx.fillStyle = '#92400E';
+              ctx.fillText(s.note, x + 34, y + cardH - 21);
+            }
+          }
+        });
+
+        // 底部提醒列
+        drawRoundedRect(ctx, 104, 898, W - 208, 90, 18);
+        ctx.fillStyle = palette.soft;
+        ctx.fill();
+        ctx.strokeStyle = palette.border;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = palette.dark;
+        ctx.font = `700 21px ${fontFam}`;
+        ctx.fillText(st.weekdayTime || '', W / 2, 935);
+        ctx.fillText(st.reminder || '', W / 2, 969);
+
+        const deptName = isSenior ? '高中部' : '國中部';
+        const tagStart = currentWeekKey.slice(5).replace('-', '');
+        const tagEnd = addDaysIso(currentWeekKey, 6).slice(5).replace('-', '');
+        const link = document.createElement('a');
+        link.download = `${deptName}_${tagStart}-${tagEnd}菜單.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        toast(`已下載「${link.download}」`);
+      }
+
+      // ---------------------- 預覽 Modal & 發布紀錄 Modal ----------------------
+
+      function renderPreviewModal() {
+        const isSenior = currentDept === 'senior';
+        const st = db.settings || {};
+        const title = isSenior ? (st.seniorTitle || '高中部 本週便當菜單') : (st.juniorTitle || '國中部 本週便當菜單');
+        const range = `${slashDate(currentWeekKey)} – ${slashDate(addDaysIso(currentWeekKey, 6))}`;
+        const slots = getCurrentSlots();
+        const themeStyle = isSenior
+          ? '--prev-border:#cfa074;--prev-plaid-a:#f7ece0;--prev-plaid-b:rgba(196,137,88,0.28);--accent:#8c4d21;'
+          : '--prev-border:#8eb294;--prev-plaid-a:#e8f1e8;--prev-plaid-b:rgba(128,169,134,0.28);--accent:#2f5f44;';
+
+        const cards = slots.map(s => {
+          const isNone = s.mealType === '本日無訂餐' || (!s.vendor && !s.items);
+          const dishes = String(s.items || '').split(/\s*[/\n]+\s*/).filter(Boolean);
+          return `<div class="prev-card ${isNone ? 'empty' : ''}">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;border-bottom:1px dashed #ddd;padding-bottom:4px;">
+              <strong style="font-size:15px;">${esc(shortDate(s.date))}（${esc(s.dayLabel.replace('星期', ''))}）</strong>
+              <span style="font-size:12px;font-weight:900;color:#fff;background:${isNone ? '#9ca3af' : (s.mealType === '午餐' ? '#c2590a' : '#1e3a5f')};padding:2px 8px;border-radius:999px;">${isNone ? '無訂餐' : esc(s.mealType)}</span>
+            </div>
+            ${isNone ? `<div style="padding:18px 4px;font-weight:900;color:#6b7280;">本日無訂餐${s.note ? `<div style="font-size:12px;color:#92400e;margin-top:4px;">${esc(s.note)}</div>` : ''}</div>` : `
+              <div style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start;margin-bottom:6px;">
+                <strong style="font-size:19px;font-weight:900;">${esc(s.vendor || '待定')}</strong>
+                ${Number(s.price) > 0 ? `<span style="font-weight:900;font-size:14px;background:${isSenior ? '#f9ecdf' : '#e6f0e8'};padding:2px 7px;border-radius:6px;">$${Number(s.price)}</span>` : ''}
+              </div>
+              <div style="font-size:14px;line-height:1.45;">${dishes.map(d => `<div>• ${esc(d)}</div>`).join('')}</div>
+              ${s.note ? `<div style="margin-top:6px;font-size:12px;font-weight:700;background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:6px;display:inline-block;">${esc(s.note)}</div>` : ''}
+            `}
+          </div>`;
+        }).join('');
+
+        document.getElementById('posterPreviewContent').innerHTML = `
+          <div class="prev-poster-plaid ${previewDevice}" style="${themeStyle}">
+            <div class="prev-poster-inner">
+              <div style="text-align:center;">
+                <div style="font-size:24px;font-weight:900;color:${isSenior ? '#633312' : '#1f422e'}">${esc(title)}</div>
+                <div style="display:inline-block;margin-top:6px;background:${isSenior ? '#8c4d21' : '#2f5f44'};color:#fff;font-weight:900;padding:4px 16px;border-radius:999px;font-size:15px;">${esc(range)}</div>
+              </div>
+              <div class="prev-grid">${cards}</div>
+              <div style="margin-top:12px;background:${isSenior ? '#f9ecdf' : '#e6f0e8'};border-radius:10px;padding:10px 14px;text-align:center;font-size:13px;font-weight:700;color:${isSenior ? '#633312' : '#1f422e'};">
+                <div>${esc(st.weekdayTime || '')}</div>
+                <div>${esc(st.reminder || '')}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // ---------------------- 事件綁定 ----------------------
+
+      function switchTab(name) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+        ['edit', 'import', 'vendors', 'settings'].forEach(t => {
+          document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
+        });
+      }
+
+      document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+      document.getElementById('btnLogin').addEventListener('click', () => tryLogin(document.getElementById('loginKeyInput').value));
+      document.getElementById('loginKeyInput').addEventListener('keydown', e => { if (e.key === 'Enter') tryLogin(e.target.value); });
+
+      document.getElementById('segJunior').addEventListener('click', () => { currentDept = 'junior'; undoStack = []; renderAll(); });
+      document.getElementById('segSenior').addEventListener('click', () => { currentDept = 'senior'; undoStack = []; renderAll(); });
+
+      document.getElementById('weekSelect').addEventListener('change', e => { currentWeekKey = e.target.value; undoStack = []; renderMealCards(); });
+
+      document.getElementById('btnPrevWeek').addEventListener('click', () => {
+        const keys = Object.keys(db.weeks).sort();
+        const i = keys.indexOf(currentWeekKey);
+        if (i > 0) { currentWeekKey = keys[i - 1]; undoStack = []; renderAll(); }
+        else toast('已經是最早的一週');
+      });
+      document.getElementById('btnNextWeek').addEventListener('click', () => {
+        const keys = Object.keys(db.weeks).sort();
+        const i = keys.indexOf(currentWeekKey);
+        if (i >= 0 && i < keys.length - 1) { currentWeekKey = keys[i + 1]; undoStack = []; renderAll(); }
+        else toast('已到最後一週，可按「＋ 新增週次」');
+      });
+      document.getElementById('btnAddWeek').addEventListener('click', () => {
+        const keys = Object.keys(db.weeks).sort();
+        const defaultMon = keys.length ? addDaysIso(keys[keys.length - 1], 7) : getMondayKey(getTaipeiTodayStr());
+        const input = prompt('請輸入新週次內任一天日期（會自動對齊該週星期一），格式 YYYY-MM-DD：', defaultMon);
+        if (!input) return;
+        if (!/^\d{4}[/-]\d{1,2}[/-]\d{1,2}$/.test(input.trim())) return toast('日期格式錯誤，請用 YYYY-MM-DD');
+        const wk = getMondayKey(input.trim());
+        if (!db.weeks[wk]) {
+          db.weeks[wk] = { draft: makeBlankWeek(wk), published: null, updatedAt: '', publishedAt: '' };
+        }
+        currentWeekKey = wk;
+        undoStack = [];
+        renderAll();
+        toast(`已切換至 ${slashDate(wk)} 週次`);
+      });
+
+      document.getElementById('btnCopyPrevWeek').addEventListener('click', () => {
+        const keys = Object.keys(db.weeks).sort();
+        const i = keys.indexOf(currentWeekKey);
+        if (i <= 0) return toast('沒有上一週可以帶入');
+        const prevSlots = (db.weeks[keys[i - 1]].draft || {})[currentDept] || [];
+        if (!prevSlots.length) return toast('上一週該部別是空的');
+        pushUndo();
+        const curSlots = getCurrentSlots();
+        curSlots.forEach((s, idx) => {
+          if (prevSlots[idx]) {
+            s.mealType = prevSlots[idx].mealType;
+            s.vendor = prevSlots[idx].vendor;
+            s.price = prevSlots[idx].price;
+            s.qty = prevSlots[idx].qty;
+            s.items = prevSlots[idx].items;
+            s.note = '';
+          }
+        });
+        renderMealCards();
+        toast('已帶入上一週菜單（日期保留本週）');
+      });
+
+      document.getElementById('btnUndo').addEventListener('click', () => {
+        if (!undoStack.length) return;
+        db.weeks[currentWeekKey].draft[currentDept] = JSON.parse(undoStack.pop());
+        renderMealCards();
+        toast('已復原上一步修改');
+      });
+
+      document.getElementById('btnSaveDraft').addEventListener('click', async () => {
+        await apiPost({ action: 'saveDraft', weekKey: currentWeekKey, dept: currentDept, slots: getCurrentSlots() });
+      });
+
+      document.getElementById('btnPublishWeek').addEventListener('click', async () => {
+        const slots = getCurrentSlots();
+        const emptyCount = slots.filter(s => s.mealType !== '本日無訂餐' && !String(s.vendor || '').trim()).length;
+        if (emptyCount > 0) {
+          if (!confirm(`這週「${currentDept === 'senior' ? '高中部' : '國中部'}」還有 ${emptyCount} 個餐次尚未填廠商，確定仍要發布到學生端嗎？`)) return;
+        }
+        await apiPost({ action: 'publishWeek', weekKey: currentWeekKey, dept: currentDept, slots });
+      });
+
+      document.getElementById('btnOpenStudent').addEventListener('click', () => {
+        window.open(`${getBaseFolderUrl()}index.html?dept=${currentDept}`, '_blank');
+      });
+
+      document.getElementById('btnPreviewPoster').addEventListener('click', () => {
+        renderPreviewModal();
+        document.getElementById('previewModal').classList.add('show');
+      });
+      document.getElementById('btnPrevDesktop').addEventListener('click', () => {
+        previewDevice = 'desktop';
+        document.getElementById('btnPrevDesktop').classList.add('btn-primary');
+        document.getElementById('btnPrevMobile').classList.remove('btn-primary');
+        renderPreviewModal();
+      });
+      document.getElementById('btnPrevMobile').addEventListener('click', () => {
+        previewDevice = 'mobile';
+        document.getElementById('btnPrevMobile').classList.add('btn-primary');
+        document.getElementById('btnPrevDesktop').classList.remove('btn-primary');
+        renderPreviewModal();
+      });
+
+      document.getElementById('btnDownloadPng').addEventListener('click', downloadPosterPng);
+      document.getElementById('btnCopyLine').addEventListener('click', () => copyText(buildLineText(), '已複製 LINE 文字版菜單！'));
+
+      document.getElementById('btnOpenHistory').addEventListener('click', () => {
+        const hist = db.history || [];
+        document.getElementById('historyList').innerHTML = hist.length ? hist.map(h => `
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #e5e2d8;">
+            <div>
+              <div style="font-weight:900;font-size:15px;">${esc(h.label)}</div>
+              <div style="font-size:12.5px;color:var(--muted);">${esc(h.timestamp)}</div>
+            </div>
+            <div class="toolbar-group">
+              <button type="button" class="btn btn-sm" data-restore="${esc(h.id)}" data-pub="0">還原為草稿</button>
+              <button type="button" class="btn btn-sm btn-primary" data-restore="${esc(h.id)}" data-pub="1">還原並發布</button>
+            </div>
+          </div>
+        `).join('') : '<div style="text-align:center;color:#6b7280;padding:24px;">目前尚無發布紀錄</div>';
+        document.getElementById('historyModal').classList.add('show');
+      });
+
+      document.getElementById('historyList').addEventListener('click', async e => {
+        const id = e.target.dataset.restore;
+        if (!id) return;
+        const pub = e.target.dataset.pub === '1';
+        if (!confirm(pub ? '確定要還原並立即覆蓋學生端顯示嗎？' : '確定要還原至草稿嗎？')) return;
+        const r = await apiPost({ action: 'restoreHistory', historyId: id, publishNow: pub });
+        if (r.ok) closeModal('historyModal');
+      });
+
+      // 啟動
+      tryLogin(adminKey);
+    })();
+  </script>
+</body>
+</html>
