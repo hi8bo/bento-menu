@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>本週便當菜單</title>
+  <title>高中部 本週便當菜單</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
@@ -118,8 +118,8 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      justify-content: center;
+      gap: 12px 16px;
     }
 
     .pill-group {
@@ -215,6 +215,7 @@
       letter-spacing: 0.03em;
       color: var(--accent-dark);
       line-height: 1.2;
+      text-wrap: balance;
     }
 
     .poster-range-row {
@@ -518,14 +519,9 @@
     }
   </style>
 </head>
-<body data-dept="junior" data-size="large">
+<body data-dept="senior" data-size="large">
 
   <header class="topbar">
-    <div class="pill-group" role="tablist" aria-label="部別切換">
-      <button type="button" class="pill-btn" id="btnJunior" data-dept="junior">國中部</button>
-      <button type="button" class="pill-btn" id="btnSenior" data-dept="senior">高中部</button>
-    </div>
-
     <div class="pill-group size-group" role="group" aria-label="字體大小">
       <button type="button" class="pill-btn" data-size="normal">標準字</button>
       <button type="button" class="pill-btn" data-size="large">大字</button>
@@ -551,7 +547,7 @@
       const SIZE_KEY = 'bento_student_fontsize_v1';
 
       const params = new URLSearchParams(window.location.search);
-      let currentDept = (params.get('dept') || '').toLowerCase() === 'senior' ? 'senior' : 'junior';
+      let currentDept = 'senior';
       let forceLatest = false;
       let stateData = null;
 
@@ -621,11 +617,9 @@
         });
       }
 
-      function applyDept(dept) {
-        currentDept = dept === 'senior' ? 'senior' : 'junior';
-        document.body.setAttribute('data-dept', currentDept);
-        document.getElementById('btnJunior').classList.toggle('active', currentDept === 'junior');
-        document.getElementById('btnSenior').classList.toggle('active', currentDept === 'senior');
+      function applyDept() {
+        currentDept = 'senior';
+        document.body.setAttribute('data-dept', 'senior');
       }
 
       function resolveTargetWeek(data) {
@@ -666,7 +660,7 @@
         const root = document.getElementById('posterRoot');
         if (!stateData) return;
 
-        applyDept(currentDept);
+        applyDept();
         const settings = stateData.settings || {};
         const title = currentDept === 'senior' ? (settings.seniorTitle || '高中部 本週便當菜單') : (settings.juniorTitle || '國中部 本週便當菜單');
         const subtitle = currentDept === 'senior' ? (settings.seniorSubtitle || '') : (settings.juniorSubtitle || '');
@@ -761,17 +755,7 @@
         root.innerHTML = headHtml + `<div class="grid">${cardsHtml}</div>` + (footLines.length ? `<footer class="poster-footer">${footLines.join('')}</footer>` : '');
       }
 
-      // 綁定按鈕事件
-      document.getElementById('btnJunior').addEventListener('click', () => {
-        forceLatest = false;
-        applyDept('junior');
-        renderPoster();
-      });
-      document.getElementById('btnSenior').addEventListener('click', () => {
-        forceLatest = false;
-        applyDept('senior');
-        renderPoster();
-      });
+      // 綁定按鈕事件（已鎖定僅顯示高中部）
       document.querySelectorAll('.size-group .pill-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const sz = btn.dataset.size;
@@ -784,7 +768,7 @@
       const urlSize = params.get('size');
       const savedSize = localStorage.getItem(SIZE_KEY);
       applySize(urlSize || savedSize || 'large');
-      applyDept(currentDept);
+      applyDept();
 
       async function boot() {
         const statusEl = document.getElementById('syncStatus');
