@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>國中部 本週便當菜單</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+  <script src="config.js"></script>
+  <style>
+    :root {
+      /* 預設：大字清晰版 */
+      --fs-sub: 15px;
+      --fs-title: 38px;
+      --fs-range: 20px;
+      --fs-date: 20px;
+      --fs-day: 16px;
+      --fs-badge: 15px;
+      --fs-vendor: 26px;
+      --fs-price: 19px;
+      --fs-dish: 18px;
+      --fs-note: 15px;
+      --fs-footer: 16px;
+      --card-pad: 18px 18px 20px;
+      --card-min-h: 230px;
+
+      /* 主題色預設（國中部：鼠尾草綠格紋） */
+      --accent: #2f5f44;
+      --accent-dark: #1f422e;
+      --accent-soft: #e6f0e8;
+      --plaid-a: #e8f1e8;
+      --plaid-b: rgba(128, 169, 134, 0.28);
+      --plaid-c: rgba(88, 134, 96, 0.16);
+      --poster-border: #8eb294;
+      --cream: #fffdf9;
+      --text-main: #1f2922;
+      --text-muted: #526157;
+    }
+
+    body[data-dept="senior"] {
+      /* 高中部：焦糖奶茶格紋 */
+      --accent: #8c4d21;
+      --accent-dark: #633312;
+      --accent-soft: #f9ecdf;
+      --plaid-a: #f7ece0;
+      --plaid-b: rgba(196, 137, 88, 0.28);
+      --plaid-c: rgba(154, 92, 46, 0.16);
+      --poster-border: #cfa074;
+      --cream: #fffdf9;
+      --text-main: #2a2018;
+      --text-muted: #665141;
+    }
+
+    body[data-size="normal"] {
+      --fs-sub: 13px;
+      --fs-title: 32px;
+      --fs-range: 17px;
+      --fs-date: 17px;
+      --fs-day: 14px;
+      --fs-badge: 13px;
+      --fs-vendor: 22px;
+      --fs-price: 16px;
+      --fs-dish: 15px;
+      --fs-note: 13px;
+      --fs-footer: 14px;
+      --card-pad: 14px 15px 16px;
+      --card-min-h: 195px;
+    }
+
+    body[data-size="large"] {
+      --fs-sub: 15px;
+      --fs-title: 38px;
+      --fs-range: 20px;
+      --fs-date: 20px;
+      --fs-day: 16px;
+      --fs-badge: 15px;
+      --fs-vendor: 26px;
+      --fs-price: 19px;
+      --fs-dish: 18px;
+      --fs-note: 15px;
+      --fs-footer: 16px;
+      --card-pad: 18px 18px 20px;
+      --card-min-h: 230px;
+    }
+
+    body[data-size="xlarge"] {
+      --fs-sub: 17px;
+      --fs-title: 44px;
+      --fs-range: 23px;
+      --fs-date: 23px;
+      --fs-day: 18px;
+      --fs-badge: 17px;
+      --fs-vendor: 30px;
+      --fs-price: 22px;
+      --fs-dish: 21px;
+      --fs-note: 17px;
+      --fs-footer: 18px;
+      --card-pad: 20px 20px 22px;
+      --card-min-h: 270px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Zen Maru Gothic", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      color: var(--text-main);
+      background: #ffffff; /* 電腦版外圍純白底 */
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 精簡頂部控制列 */
+    .topbar {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 12px 20px 4px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px 16px;
+    }
+
+    .pill-group {
+      display: inline-flex;
+      background: #f3f4f6;
+      padding: 4px;
+      border-radius: 999px;
+      gap: 2px;
+      border: 1px solid #e5e7eb;
+    }
+
+    .pill-btn {
+      border: none;
+      background: transparent;
+      color: #4b5563;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .pill-btn:hover { color: var(--text-main); }
+    .pill-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+
+    .size-group .pill-btn { padding: 5px 12px; font-size: 13px; }
+    .size-group .pill-btn.active { background: #1f2937; color: #fff; }
+
+    .status-note {
+      font-size: 13px;
+      color: #6b7280;
+      font-weight: 700;
+    }
+
+    /* 主海報外框：電腦版格紋大框 + 純白外底 */
+    .page-wrap {
+      max-width: 1360px;
+      margin: 10px auto 32px;
+      padding: 0 20px;
+    }
+
+    .poster-plaid {
+      border-radius: 30px;
+      padding: 26px;
+      border: 3px solid var(--poster-border);
+      box-shadow: 0 14px 36px rgba(28, 36, 30, 0.08);
+      background-color: var(--plaid-a);
+      background-image:
+        linear-gradient(to right, var(--plaid-b) 24px, transparent 24px),
+        linear-gradient(to bottom, var(--plaid-b) 24px, transparent 24px),
+        linear-gradient(to right, var(--plaid-c) 12px, transparent 12px),
+        linear-gradient(to bottom, var(--plaid-c) 12px, transparent 12px);
+      background-size: 48px 48px, 48px 48px, 24px 24px, 24px 24px;
+    }
+
+    .poster-inner {
+      background: var(--cream);
+      border-radius: 22px;
+      border: 2.5px solid var(--poster-border);
+      padding: 28px 30px 26px;
+    }
+
+    /* 海報標題區 */
+    .poster-head {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .poster-sub {
+      font-size: var(--fs-sub);
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 16px;
+      border-radius: 999px;
+      border: 1.5px solid var(--poster-border);
+    }
+
+    .poster-title {
+      font-size: var(--fs-title);
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      color: var(--accent-dark);
+      line-height: 1.2;
+      text-wrap: balance;
+    }
+
+    .poster-range-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .poster-range {
+      font-size: var(--fs-range);
+      font-weight: 900;
+      color: #ffffff;
+      background: var(--accent);
+      padding: 6px 22px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+    }
+
+    .fallback-pill {
+      font-size: 13px;
+      font-weight: 700;
+      color: #92400e;
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    /* 4x2 餐點網格 */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .meal-card {
+      background: #ffffff;
+      border: 2px solid #e2dfd7;
+      border-radius: 18px;
+      padding: var(--card-pad);
+      min-height: var(--card-min-h);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.035);
+      transition: transform 0.15s ease;
+    }
+
+    .meal-card.is-empty {
+      background: #f3f4f6;
+      border-color: #d1d5db;
+      border-style: dashed;
+    }
+
+    .meal-card.is-today {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft), 0 6px 14px rgba(0, 0, 0, 0.06);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 2px dashed #e5e2da;
+    }
+
+    .date-block {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .date-text {
+      font-size: var(--fs-date);
+      font-weight: 900;
+      color: var(--accent-dark);
+      line-height: 1.1;
+    }
+
+    .day-text {
+      font-size: var(--fs-day);
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .today-tag {
+      font-size: 12px;
+      font-weight: 900;
+      color: #fff;
+      background: #dc2626;
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-left: 2px;
+      vertical-align: middle;
+    }
+
+    .meal-badge {
+      font-size: var(--fs-badge);
+      font-weight: 900;
+      padding: 4px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+      letter-spacing: 0.03em;
+    }
+
+    .meal-badge.dinner { background: #1e3a5f; color: #ffffff; }
+    .meal-badge.lunch  { background: #c2590a; color: #ffffff; }
+    .meal-badge.none   { background: #9ca3af; color: #ffffff; }
+
+    .vendor-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .vendor-name {
+      font-size: var(--fs-vendor);
+      font-weight: 900;
+      color: var(--text-main);
+      line-height: 1.2;
+      word-break: break-word;
+    }
+
+    .price-pill {
+      font-size: var(--fs-price);
+      font-weight: 900;
+      color: var(--accent-dark);
+      background: var(--accent-soft);
+      border: 1.5px solid var(--poster-border);
+      padding: 2px 10px;
+      border-radius: 10px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .dish-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 2px;
+      flex: 1;
+    }
+
+    .dish-list li {
+      font-size: var(--fs-dish);
+      font-weight: 700;
+      color: #2f3a33;
+      line-height: 1.38;
+      padding-left: 16px;
+      position: relative;
+      word-break: break-word;
+    }
+
+    .dish-list li::before {
+      content: "";
+      position: absolute;
+      left: 2px;
+      top: 0.54em;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .empty-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 18px 8px;
+      text-align: center;
+    }
+
+    .empty-title {
+      font-size: calc(var(--fs-vendor) * 0.92);
+      font-weight: 900;
+      color: #6b7280;
+    }
+
+    .note-pill {
+      margin-top: 12px;
+      font-size: var(--fs-note);
+      font-weight: 700;
+      color: #92400e;
+      background: #fef3c7;
+      border: 1.5px solid #f59e0b;
+      padding: 5px 12px;
+      border-radius: 10px;
+      display: inline-block;
+      align-self: flex-start;
+      line-height: 1.35;
+    }
+
+    /* 底部提醒區 */
+    .poster-footer {
+      margin-top: 22px;
+      background: var(--accent-soft);
+      border: 2px solid var(--poster-border);
+      border-radius: 16px;
+      padding: 14px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: var(--fs-footer);
+      font-weight: 700;
+      color: var(--accent-dark);
+      line-height: 1.55;
+      text-align: center;
+    }
+
+    /* 尚無菜單畫面 */
+    .unpub-box {
+      background: #ffffff;
+      border: 2.5px dashed var(--poster-border);
+      border-radius: 20px;
+      padding: 48px 24px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .unpub-box h2 {
+      font-size: 26px;
+      font-weight: 900;
+      color: var(--accent-dark);
+    }
+
+    .unpub-box p {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .action-btn {
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 900;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 10px 22px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .loading-bar {
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 6px 0;
+    }
+
+    @media (max-width: 1120px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    /* 手機版：保留外圍細格紋，卡片直向往下排 */
+    @media (max-width: 700px) {
+      body {
+        background-color: var(--plaid-a);
+        background-image:
+          linear-gradient(to right, var(--plaid-b) 18px, transparent 18px),
+          linear-gradient(to bottom, var(--plaid-b) 18px, transparent 18px);
+        background-size: 36px 36px;
+      }
+
+      .topbar {
+        background: rgba(255, 255, 255, 0.92);
+        backdrop-filter: blur(8px);
+        padding: 10px 14px;
+        border-bottom: 1.5px solid var(--poster-border);
+        justify-content: center;
+      }
+
+      .page-wrap { padding: 0 10px; margin: 10px auto 26px; }
+      .poster-plaid { padding: 0; border: none; background: transparent; box-shadow: none; }
+      .poster-inner {
+        padding: 18px 14px 20px;
+        border-radius: 20px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+      }
+
+      .grid { grid-template-columns: 1fr; gap: 12px; }
+      .meal-card { min-height: auto; }
+      .poster-title { font-size: calc(var(--fs-title) * 0.78); }
+      .poster-range { font-size: calc(var(--fs-range) * 0.92); padding: 5px 16px; }
+      .poster-footer { text-align: left; font-size: calc(var(--fs-footer) * 0.92); }
+    }
+  </style>
+</head>
+<body data-dept="junior" data-size="large">
+
+  <header class="topbar">
+    <div class="pill-group size-group" role="group" aria-label="字體大小">
+      <button type="button" class="pill-btn" data-size="normal">標準字</button>
+      <button type="button" class="pill-btn" data-size="large">大字</button>
+      <button type="button" class="pill-btn" data-size="xlarge">特大字</button>
+    </div>
+
+    <div class="status-note" id="syncStatus"></div>
+  </header>
+
+  <main class="page-wrap">
+    <div class="poster-plaid">
+      <section class="poster-inner" id="posterRoot">
+        <div class="loading-bar">正在載入當週菜單...</div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const cfg = window.MENU_CONFIG || {};
+      const GAS_URL = String(cfg.GAS_URL || '').trim();
+      const CACHE_KEY = 'bento_public_cache_v1_' + (GAS_URL ? GAS_URL.slice(-18) : 'demo');
+      const SIZE_KEY = 'bento_student_fontsize_v1';
+
+      const params = new URLSearchParams(window.location.search);
+      let currentDept = 'junior';
+      let forceLatest = false;
+      let stateData = null;
+
+      function esc(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function getTaipeiTodayStr() {
+        try {
+          const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit'
+          }).formatToParts(new Date());
+          const m = {};
+          parts.forEach(p => { m[p.type] = p.value; });
+          return `${m.year}-${m.month}-${m.day}`;
+        } catch (e) {
+          const d = new Date();
+          return d.toISOString().slice(0, 10);
+        }
+      }
+
+      function getMondayKey(dateStr) {
+        const clean = String(dateStr || '').replace(/\//g, '-').slice(0, 10);
+        const [y, m, d] = clean.split('-').map(Number);
+        if (!y || !m || !d) return clean;
+        const dt = new Date(Date.UTC(y, m - 1, d));
+        const dow = dt.getUTCDay(); // 0=Sun..6=Sat
+        const diff = dow === 0 ? -6 : 1 - dow;
+        dt.setUTCDate(dt.getUTCDate() + diff);
+        return dt.toISOString().slice(0, 10);
+      }
+
+      function addDaysStr(dateStr, days) {
+        const [y, m, d] = dateStr.replace(/\//g, '-').split('-').map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d));
+        dt.setUTCDate(dt.getUTCDate() + days);
+        return dt.toISOString().slice(0, 10).replace(/-/g, '/');
+      }
+
+      function shortDate(dateStr) {
+        const clean = String(dateStr || '').replace(/-/g, '/');
+        const parts = clean.split('/');
+        if (parts.length === 3) return `${Number(parts[1])}/${Number(parts[2])}`;
+        return clean;
+      }
+
+      function shortDay(dayLabel) {
+        return String(dayLabel || '').replace('星期', '');
+      }
+
+      function splitDishes(items) {
+        const raw = String(items || '').trim();
+        if (!raw) return [];
+        return raw.split(/\s*[/\n]+\s*/).map(s => s.trim()).filter(Boolean);
+      }
+
+      function applySize(size) {
+        const valid = ['normal', 'large', 'xlarge'].includes(size) ? size : 'large';
+        document.body.setAttribute('data-size', valid);
+        document.querySelectorAll('.size-group .pill-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.size === valid);
+        });
+      }
+
+      function applyDept() {
+        currentDept = 'junior';
+        document.body.setAttribute('data-dept', 'junior');
+      }
+
+      function resolveTargetWeek(data) {
+        const weeks = (data && data.weeks) || {};
+        const keys = Object.keys(weeks).sort();
+        const settings = (data && data.settings) || {};
+        const todayStr = (data && data.serverDate) ? String(data.serverDate).slice(0, 10) : getTaipeiTodayStr();
+        const currentMonday = getMondayKey(todayStr);
+
+        if (keys.length === 0) {
+          return { weekKey: currentMonday, slots: null, reason: 'none', todayStr };
+        }
+
+        if (forceLatest) {
+          const latestKey = keys[keys.length - 1];
+          return { weekKey: latestKey, slots: weeks[latestKey][currentDept] || [], reason: 'manual_latest', todayStr };
+        }
+
+        if (settings.displayMode === 'pin' && settings.pinnedWeekKey && weeks[settings.pinnedWeekKey]) {
+          return { weekKey: settings.pinnedWeekKey, slots: weeks[settings.pinnedWeekKey][currentDept] || [], reason: 'pin', todayStr };
+        }
+
+        if (weeks[currentMonday] && Array.isArray(weeks[currentMonday][currentDept]) && weeks[currentMonday][currentDept].length > 0) {
+          return { weekKey: currentMonday, slots: weeks[currentMonday][currentDept], reason: 'exact', todayStr };
+        }
+
+        if (settings.displayMode === 'auto_empty') {
+          return { weekKey: currentMonday, slots: null, reason: 'empty', todayStr };
+        }
+
+        // auto_latest：若當週尚未發布，退回最近一週（優先找 <= 當週的最新一週，否則取最後一週）
+        const pastOrNow = keys.filter(k => k <= currentMonday);
+        const fallbackKey = pastOrNow.length > 0 ? pastOrNow[pastOrNow.length - 1] : keys[keys.length - 1];
+        return { weekKey: fallbackKey, slots: weeks[fallbackKey][currentDept] || [], reason: 'fallback_latest', todayStr };
+      }
+
+      function renderPoster() {
+        const root = document.getElementById('posterRoot');
+        if (!stateData) return;
+
+        applyDept();
+        const settings = stateData.settings || {};
+        const title = currentDept === 'senior' ? (settings.seniorTitle || '高中部 本週便當菜單') : (settings.juniorTitle || '國中部 本週便當菜單');
+        const subtitle = currentDept === 'senior' ? (settings.seniorSubtitle || '') : (settings.juniorSubtitle || '');
+        document.title = title;
+
+        const target = resolveTargetWeek(stateData);
+        const rangeStart = target.weekKey.replace(/-/g, '/');
+        const rangeEnd = addDaysStr(target.weekKey, 6);
+        const todaySlash = target.todayStr.replace(/-/g, '/');
+
+        let noticeBadge = '';
+        if (target.reason === 'fallback_latest') {
+          noticeBadge = '<span class="fallback-pill">本週尚未更新，暫顯示最新發布週次</span>';
+        } else if (target.reason === 'pin') {
+          noticeBadge = '<span class="fallback-pill">老師指定顯示週次</span>';
+        }
+
+        let headHtml = `
+          <div class="poster-head">
+            ${subtitle ? `<div class="poster-sub">${esc(subtitle)}</div>` : ''}
+            <h1 class="poster-title">${esc(title)}</h1>
+            <div class="poster-range-row">
+              <div class="poster-range">${esc(rangeStart)} – ${esc(rangeEnd)}</div>
+              ${noticeBadge}
+            </div>
+          </div>
+        `;
+
+        if (!target.slots) {
+          const emptyMsg = settings.emptyNotice || '本週菜單尚未發布，請留意班級群組通知。';
+          const hasAny = Object.keys(stateData.weeks || {}).length > 0;
+          root.innerHTML = headHtml + `
+            <div class="unpub-box">
+              <h2>本週菜單尚未發布</h2>
+              <p>${esc(emptyMsg)}</p>
+              ${hasAny ? `<button type="button" class="action-btn" id="btnShowLatest">查看最近一次發布的菜單</button>` : ''}
+            </div>
+          `;
+          const btnLatest = document.getElementById('btnShowLatest');
+          if (btnLatest) {
+            btnLatest.addEventListener('click', () => {
+              forceLatest = true;
+              renderPoster();
+            });
+          }
+          return;
+        }
+
+        const cardsHtml = target.slots.map(s => {
+          const isNone = s.mealType === '本日無訂餐' || (!s.vendor && !s.items);
+          const isToday = String(s.date || '').replace(/-/g, '/') === todaySlash;
+          const badgeClass = isNone ? 'none' : (s.mealType === '午餐' ? 'lunch' : 'dinner');
+          const badgeLabel = isNone ? '無訂餐' : s.mealType;
+          const dishes = splitDishes(s.items);
+          const priceText = Number(s.price) > 0 ? `$${Number(s.price)}` : '';
+
+          return `
+            <article class="meal-card ${isNone ? 'is-empty' : ''} ${isToday ? 'is-today' : ''}">
+              <div class="card-top">
+                <div class="date-block">
+                  <span class="date-text">${esc(shortDate(s.date))}</span>
+                  <span class="day-text">（${esc(shortDay(s.dayLabel))}）</span>
+                  ${isToday ? '<span class="today-tag">今天</span>' : ''}
+                </div>
+                <span class="meal-badge ${badgeClass}">${esc(badgeLabel)}</span>
+              </div>
+              ${isNone ? `
+                <div class="empty-body">
+                  <div class="empty-title">本日無訂餐</div>
+                  ${s.note ? `<span class="note-pill" style="align-self:center;margin-top:4px;">${esc(s.note)}</span>` : ''}
+                </div>
+              ` : `
+                <div class="vendor-row">
+                  <div class="vendor-name">${esc(s.vendor || '待定')}</div>
+                  ${priceText ? `<div class="price-pill">${esc(priceText)}</div>` : ''}
+                </div>
+                ${dishes.length > 0 ? `
+                  <ul class="dish-list">
+                    ${dishes.map(d => `<li>${esc(d)}</li>`).join('')}
+                  </ul>
+                ` : '<div class="empty-body"><span class="day-text">菜色待補</span></div>'}
+                ${s.note ? `<div class="note-pill">${esc(s.note)}</div>` : ''}
+              `}
+            </article>
+          `;
+        }).join('');
+
+        const footLines = [];
+        if (settings.weekdayTime) footLines.push(`<div>${esc(settings.weekdayTime)}</div>`);
+        if (settings.reminder) footLines.push(`<div>${esc(settings.reminder)}</div>`);
+
+        root.innerHTML = headHtml + `<div class="grid">${cardsHtml}</div>` + (footLines.length ? `<footer class="poster-footer">${footLines.join('')}</footer>` : '');
+      }
+
+      // 綁定按鈕事件（已鎖定僅顯示國中部）
+      document.querySelectorAll('.size-group .pill-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const sz = btn.dataset.size;
+          localStorage.setItem(SIZE_KEY, sz);
+          applySize(sz);
+        });
+      });
+
+      // 初始化字級
+      const urlSize = params.get('size');
+      const savedSize = localStorage.getItem(SIZE_KEY);
+      applySize(urlSize || savedSize || 'large');
+      applyDept();
+
+      async function boot() {
+        const statusEl = document.getElementById('syncStatus');
+
+        // 1. 先嘗試讀取本地快取或內建備援，讓畫面秒開
+        let cached = null;
+        try {
+          cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+        } catch (e) {}
+
+        if (cached && cached.weeks) {
+          stateData = cached;
+          if (!urlSize && !savedSize && cached.settings && cached.settings.defaultFontSize) {
+            applySize(cached.settings.defaultFontSize);
+          }
+          renderPoster();
+        } else if (cfg.SEED_PUBLIC) {
+          stateData = Object.assign({ serverDate: getTaipeiTodayStr() }, cfg.SEED_PUBLIC);
+          renderPoster();
+        }
+
+        // 2. 若已填寫 GAS_URL，向 Google 試算表抓最新已發布資料
+        if (!GAS_URL) {
+          statusEl.textContent = '離線示範資料';
+          return;
+        }
+
+        statusEl.textContent = '更新中…';
+        try {
+          const sep = GAS_URL.includes('?') ? '&' : '?';
+          const res = await fetch(`${GAS_URL}${sep}action=public&t=${Date.now()}`, { cache: 'no-store' });
+          const json = await res.json();
+          if (json && json.ok && json.weeks) {
+            stateData = json;
+            try { localStorage.setItem(CACHE_KEY, JSON.stringify(json)); } catch (e) {}
+            if (!urlSize && !savedSize && json.settings && json.settings.defaultFontSize) {
+              applySize(json.settings.defaultFontSize);
+            }
+            renderPoster();
+            const t = json.serverTime ? json.serverTime.slice(5, 16).replace('-', '/') : '';
+            statusEl.textContent = t ? `同步：${t}` : '已同步';
+          } else {
+            statusEl.textContent = '讀取失敗（顯示暫存）';
+          }
+        } catch (err) {
+          statusEl.textContent = '網路異常（顯示暫存）';
+        }
+      }
+
+      boot();
+    })();
+  </script>
+</body>
+</html>
